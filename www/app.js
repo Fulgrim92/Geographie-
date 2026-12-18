@@ -53,9 +53,11 @@ function style(e) {
 let blinkT = 0;
 function reveal() { clearInterval(blinkT); let n = 0; blinkT = setInterval(() => { blink = !blink; G.repaint(); if (++n >= 6) { clearInterval(blinkT); blink = false; G.repaint(); } }, 280); }
 function marksFor(list) {
-  G.setMarks(list.map(([c, cap]) => { const m = el("div", "mark" + (cap ? " cap" : "")), b = el("b"); if (!cap) b.append(img(c)); b.append(cap ? c.cap : c.name); m.append(b);
+  G.setMarks(list.map(([c, cap, sub]) => { const m = el("div", "mark" + (cap ? " cap" : sub ? " sub" : "")), b = el("b"); if (!cap && !sub) b.append(img(c)); b.append(cap ? c.cap : c.name); m.append(b);
     return cap ? { lon: c.lon, lat: c.lat, el: m } : { lon: c.e.lon, lat: c.e.small ? c.lat - 0.0001 : c.e.lat, el: m }; }));
 }
+// dezente Namen der Nachbarn (bei Inseln: der nächstgelegenen Länder) als Orientierung
+const around = (c, skip) => (c.e.nb.length ? c.e.nb : C.filter(o => o !== c).sort((a, b) => dist(c, a) - dist(c, b)).slice(0, 3)).filter(o => !(skip || []).includes(o)).map(o => [o, false, true]);
 const regionView = r => { const b = REGBOX[r]; if (b) G.fitBox(b, 1.05); else G.flyTo(G.state.cam.lon, 20, G.distFit()); };
 const focus = (c, pad) => c.e.small ? G.fitBox([c.lon - 3, c.lat - 3, c.lon + 3, c.lat + 3], 1) : G.fitBox(c.e.mb, pad || 2.2);
 function fitAll(cs, pad) { const ref = cs[0].e.lon, bs = cs.map(c => { const b = c.e.small ? [c.lon - 1, c.lat - 1, c.lon + 1, c.lat + 1] : c.e.mb, d = Math.round((ref - (b[0] + b[2]) / 2) / 360) * 360; return [b[0] + d, b[1], b[2] + d, b[3]]; });
@@ -117,7 +119,7 @@ function renderHome(keepCam) {
   G.setStyle(style); layout(); if (!keepCam) regionView(S.region);
 }
 function showInfo(c, move) {
-  paint.clear(); paint.set(c.e.key, "target"); marksFor([[c, true]]); G.repaint();
+  paint.clear(); paint.set(c.e.key, "target"); marksFor([[c, true], ...around(c)]); G.repaint();
   const sh = $("sheet"); sh.textContent = "";
   const card = el("div", "card"), t = el("div", "grow"), pr = el("div", "pipsrow"), m = mastery(c); for (let i = 1; i <= 5; i++) pr.append(el("i", i <= m ? "on" : ""));
   const p = el("p"); p.append("★ " + c.cap); t.append(el("h2", "", c.name), p, pr);
@@ -184,7 +186,7 @@ function feedback(q, ok, xp) {
 function showCountry(c, st, others) {
   paint.set(c.e.key, st); const ls = [[c, false], [c, true]], cs = [c];
   for (const o of others || []) { paint.set(o.e.key, "bad"); ls.push([o, false]); cs.push(o); }
-  marksFor(ls); if (cs.length > 1) fitAll(cs, 1.5); else focus(c, 2.2);
+  marksFor([...ls, ...around(c, cs)]); if (cs.length > 1) fitAll(cs, 1.5); else focus(c, 2.2);
   if (st === "reveal") reveal(); G.repaint();
 }
 function silhouette(c, size) {
@@ -196,15 +198,15 @@ function silhouette(c, size) {
 }
 const nameEl = c => el("span", "", c.name);
 const ASK = {
-  intro(q) { const c = q.c; $("prompt").hidden = true; paint.set(c.e.key, "target"); focus(c, 2.6); marksFor([[c, true]]);
+  intro(q) { const c = q.c; $("prompt").hidden = true; paint.set(c.e.key, "target"); focus(c, 2.6); marksFor([[c, true], ...around(c)]);
     const card = el("div", "card"), t = el("div", "grow"); t.append(el("div", "new", "Neu"), el("h2", "", c.name), el("p", "", "★ " + c.cap));
     const b = el("button", "rbtn"); b.id = "next"; b.setAttribute("aria-label", "Gemerkt, weiter"); b.append(svg("ok")); b.onclick = () => { S.seen[c.id] = 1; next(); };
     card.append(img(c, "fl"), t, b); $("sheet").append(card); },
   loc(q) { prompt("pin", img(q.c, "fl"), nameEl(q.c)); tapQ(q); },
   flagloc(q) { prompt("pin", img(q.c, "fl big")); tapQ(q); },
   capr(q) { const s = el("span", "capname", "★ " + q.c.cap); prompt("pin", s); tapQ(q); },
-  name(q) { const c = q.c; prompt("name"); paint.set(c.e.key, "target"); focus(c, 3); choiceQ(q, rivals(c).map(o => ({ c: o, label: o.name, flag: true }))); },
-  cap(q) { const c = q.c; prompt("cap", img(c, "fl"), nameEl(c)); paint.set(c.e.key, "target"); focus(c, 3); choiceQ(q, rivals(c, o => o.cap !== c.cap).map(o => ({ c: o, label: "★ " + o.cap }))); },
+  name(q) { const c = q.c; prompt("name"); paint.set(c.e.key, "target"); focus(c, 3); marksFor(around(c)); choiceQ(q, rivals(c).map(o => ({ c: o, label: o.name, flag: true }))); },
+  cap(q) { const c = q.c; prompt("cap", img(c, "fl"), nameEl(c)); paint.set(c.e.key, "target"); focus(c, 3); marksFor(around(c)); choiceQ(q, rivals(c, o => o.cap !== c.cap).map(o => ({ c: o, label: "★ " + o.cap }))); },
   flag(q) { const c = q.c; prompt("flag", img(c, "fl big")); viewFor(c); choiceQ(q, rivals(c).map(o => ({ c: o, label: o.name }))); },
   shape(q) { const c = q.c; prompt("shape", silhouette(c, 150)); viewFor(c); choiceQ(q, rivals(c, o => o.e.pm && !o.e.small).map(o => ({ c: o, label: o.name, flag: true }))); },
   cont(q) { const c = q.c; prompt("globe", img(c, "fl"), nameEl(c)); G.flyTo(G.state.cam.lon, 15, G.distFit());
