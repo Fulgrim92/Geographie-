@@ -17,6 +17,7 @@ const IC = {
   eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
   isl: '<path d="M3 18c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0"/><path d="M7 15c1-3 3-4 5-4s4 1 5 4"/><path d="M12 11V5M12 5c-2-1-4 0-4 1M12 5c2-1 4 0 4 1"/>',
+  grid: '<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',
   bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', flame: '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4 1-7 2-11z"/>'
 };
 const svg = (k, cls) => { const s = el("span"); s.innerHTML = '<svg class="ic ' + (cls || "") + '" viewBox="0 0 24 24">' + IC[k] + "</svg>"; return s.firstChild; };
@@ -37,7 +38,7 @@ function level(xp) { const l = Math.floor((Math.sqrt(1 + 8 * xp / 100) - 1) / 2)
 const TITLES = ["Neuling", "Ausflügler", "Entdecker", "Navigator", "Kartograf", "Weltenbummler", "Atlas-Legende"];
 
 /* ---------- Farben auf dem Globus ---------- */
-let view = "home", paint = new Map(), blink = false;
+let view = "home", paint = new Map(), blink = false, menuOpen = false;
 const PAL = ["255,214,120", "150,226,150", "255,160,140", "190,170,255", "120,225,215", "255,170,215"];
 const MAST = ["", "255,196,92", "245,214,80", "200,220,90", "130,215,120", "57,217,138"];
 const SOLID = { target: "#ff7a45", good: "#39d98a", bad: "#ff5d6c", gold: "#ffc94d" };
@@ -96,18 +97,23 @@ function renderHome(keepCam) {
   renderTop();
   const sh = $("sheet"); sh.textContent = "";
   const pool = C.filter(inRegion), due = dueCount();
-  const cta = el("button", "cta"); cta.id = "go"; const pl = el("span", "pl"); pl.append(svg("play")); cta.append(pl, el("b", "", "Tagesrunde"));
+  // Vollbild als Standard: unten nur eine schmale Leiste, das Menü klappt bei Bedarf auf.
+  const dock = el("div", "dock"), menu = el("button", "rbtn ghost"); menu.id = "menu"; menu.setAttribute("aria-label", "Menü mit Regionen und Modi"); menu.setAttribute("aria-expanded", menuOpen); menu.append(svg("grid"));
+  const cta = el("button", "cta"); cta.id = "go"; const pl = el("span", "pl"); pl.append(svg("play")); cta.append(pl, el("b", "", "Start")); cta.setAttribute("aria-label", "Tagesrunde starten");
   if (due) { const b = el("span", "badge"); b.append(svg("clock"), String(due)); b.title = "fällige Wiederholungen"; cta.append(b); }
   const nw = pool.filter(c => !S.seen[c.id]).length; if (nw) { const b = el("span", "badge"); b.append(svg("eye"), String(nw)); b.title = "noch nicht entdeckt"; cta.append(b); }
-  cta.onclick = () => startSession("mix"); sh.append(cta);
+  cta.onclick = () => startSession("mix");
+  const reg = el("button", "regbtn", CONT[S.region]); reg.id = "reg"; reg.setAttribute("aria-label", "Region wechseln"); reg.onclick = () => { const ks = Object.keys(CONT); S.region = ks[(ks.indexOf(S.region) + 1) % ks.length]; save(); renderHome(); };
+  dock.append(menu, cta, reg); sh.append(dock);
+  const more = el("div", "more"); more.id = "more"; more.hidden = !menuOpen;
+  menu.onclick = () => { menuOpen = !menuOpen; more.hidden = !menuOpen; menu.setAttribute("aria-expanded", menuOpen); layout(); };
   const chips = el("div", "chips");
   for (const r in CONT) { const list = r === "W" ? C : C.filter(c => c.cont === r), b = el("button"); b.dataset.r = r; b.setAttribute("aria-pressed", S.region === r);
     const ring = el("i", "ring"); ring.style.setProperty("--p", Math.round(list.filter(mastered).length / list.length * 100) + "%"); b.append(ring, CONT[r]);
     b.onclick = () => { S.region = r; save(); renderHome(); }; chips.append(b); }
-  sh.append(chips);
   const modes = el("div", "modes");
   for (const m of ["loc", "name", "cap", "flag", "cont", "isl", "shape", "nb", "match"]) { const b = el("button"); b.dataset.m = m; b.append(svg(MODES[m].icon), MODES[m].n); b.onclick = () => startSession(m); modes.append(b); }
-  sh.append(modes, el("p", "credit", "Bilder: NASA Blue Marble · Sentinel-2 cloudless von EOX · Grenzen: Natural Earth" + (window.__prevLog ? " · Letzter Abbruch bei: " + window.__prevLog : "")));
+  more.append(chips, modes, el("p", "credit", "Bilder: NASA Blue Marble · Sentinel-2 cloudless von EOX · Grenzen: Natural Earth" + (window.__prevLog ? " · Letzter Abbruch bei: " + window.__prevLog : ""))); sh.append(more);
   G.setStyle(style); layout(); if (!keepCam) regionView(S.region);
 }
 function showInfo(c, move) {
@@ -120,7 +126,7 @@ function showInfo(c, move) {
   if (c.e.nb.length) { const nb = el("div", "nbs"); for (const o of c.e.nb) { const b = el("button"); b.append(img(o), el("span", "", o.name)); b.onclick = () => showInfo(o, true); nb.append(b); } sh.append(nb); }
   layout(); if (move) focus(c, 2.6);
 }
-function homeTap(e) { if (!e) return; if (!e.c) return toast(terrName(e)); S.seen[e.c.id] || (S.seen[e.c.id] = 1, save()); showInfo(e.c, G.state.cam.dist > 2.2); }
+function homeTap(e) { if (menuOpen) { menuOpen = false; const m = $("more"); if (m) { m.hidden = true; layout(); } } if (!e) return; if (!e.c) return toast(terrName(e)); S.seen[e.c.id] || (S.seen[e.c.id] = 1, save()); showInfo(e.c, G.state.cam.dist > 2.2); }
 
 const viewFor = c => regionView(S.region === "W" || (Q && Q.wide) ? c.cont : S.region);
 /* ---------- Runden ---------- */
