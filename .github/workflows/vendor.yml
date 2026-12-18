@@ -50,3 +50,4 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add www/vendor && git commit -m "Vendor three.js, map data, imagery and flags" && git push
+# rerun 1150
