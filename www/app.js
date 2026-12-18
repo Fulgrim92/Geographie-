@@ -1,0 +1,291 @@
+import { C, byId, CONT, REGBOX, TERR } from "./data.js";
+import * as G from "./globe.js";
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+const img = (c, cls) => { const i = el("img", cls); i.src = c.flag; i.alt = "Flagge " + c.name; i.draggable = false; return i; };
+const IC = {
+  pin: '<path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.800-7 12-7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+  name: '<path d="M9.500 9a2.600 2.600 0 1 1 3.600 2.400c-.8.4-1.100 1-1.100 1.800"/><circle cx="12" cy="17" r=".6"/><circle cx="12" cy="12" r="9.500"/>',
+  cap: '<path d="M12 3l2.700 5.800 6.300.8-4.600 4.300 1.200 6.300L12 17.100 6.400 20.200l1.200-6.300L3 9.600l6.300-.8z"/>',
+  flag: '<path d="M5 22V3"/><path d="M5 4h13l-3 4 3 4H5"/>',
+  shape: '<path d="M7 4l7-1 5 4-2 5 3 5-6 4-6-2-4-6 3-3z"/>',
+  nb: '<path d="M3 6l6-2 6 3 6-2v13l-6 2-6-3-6 2z"/><path d="M9 4v13M15 7v13"/>',
+  match: '<path d="M9 7H6a5 5 0 0 0 0 10h3M15 7h3a5 5 0 0 1 0 10h-3M8 12h8"/>',
+  play: '<path d="M8 5l12 7-12 7z"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', no: '<path d="M6 6l12 12M18 6L6 18"/>',
+  next: '<path d="M5 12h14M13 6l6 6-6 6"/>', home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', again: '<path d="M4 12a8 8 0 1 0 2.300-5.700M4 4v5h5"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  isl: '<path d="M3 18c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0"/><path d="M7 15c1-3 3-4 5-4s4 1 5 4"/><path d="M12 11V5M12 5c-2-1-4 0-4 1M12 5c2-1 4 0 4 1"/>',
+  bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', flame: '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4 1-7 2-11z"/>'
+};
+const svg = (k, cls) => { const s = el("span"); s.innerHTML = '<svg class="ic ' + (cls || "") + '" viewBox="0 0 24 24">' + IC[k] + "</svg>"; return s.firstChild; };
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- Spielstand ---------- */
+const KEY = "weltenbummler-v1", IV = [0, 1, 3, 7, 16, 35];
+const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
+const fresh = () => ({ v: 1, xp: 0, streak: 0, day: 0, dayXp: 0, cards: {}, seen: {}, region: "EU", rev: 0, political: false });
+let S = fresh();
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.v === 1) S = Object.assign(fresh(), s); } catch (e) { }
+const save = () => { S.rev++; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
+const box = (c, t) => { const s = S.cards[c.id + ":" + t]; return s ? s[0] : -1; };
+const CORE = ["name", "loc", "cap"];
+function mastery(c) { let sum = 0, seen = false; for (const t of CORE) { const b = box(c, t); if (b >= 0) { seen = true; sum += b; } } if (!seen) return S.seen[c.id] ? 1 : 0; return Math.max(1, Math.min(5, Math.ceil(sum / 3))); }
+const mastered = c => CORE.every(t => box(c, t) >= 3);
+function level(xp) { const l = Math.floor((Math.sqrt(1 + 8 * xp / 100) - 1) / 2) + 1; return { l, base: 100 * (l - 1) * l / 2, next: 100 * l * (l + 1) / 2 }; }
+const TITLES = ["Neuling", "Ausflügler", "Entdecker", "Navigator", "Kartograf", "Weltenbummler", "Atlas-Legende"];
+
+/* ---------- Farben auf dem Globus ---------- */
+let view = "home", paint = new Map(), blink = false;
+const PAL = ["255,214,120", "150,226,150", "255,160,140", "190,170,255", "120,225,215", "255,170,215"];
+const MAST = ["", "255,196,92", "245,214,80", "200,220,90", "130,215,120", "57,217,138"];
+const SOLID = { target: "#ff7a45", good: "#39d98a", bad: "#ff5d6c", gold: "#ffc94d" };
+function style(e) {
+  let p = paint.get(e.key); if (p === "reveal") p = blink ? "gold" : "target";
+  if (p) return { fill: SOLID[p] + "d0", solid: SOLID[p], hot: true };
+  if (!e.c) return null;
+  if (S.political) return { fill: "rgba(" + PAL[e.ci - 1] + ",.5)", solid: "rgb(" + PAL[e.ci - 1] + ")" };
+  if (view === "home") { const m = mastery(e.c); return m ? { fill: "rgba(" + MAST[m] + ",.5)", solid: "rgb(" + MAST[m] + ")" } : null; }
+  return null;
+}
+let blinkT = 0;
+function reveal() { clearInterval(blinkT); let n = 0; blinkT = setInterval(() => { blink = !blink; G.repaint(); if (++n >= 6) { clearInterval(blinkT); blink = false; G.repaint(); } }, 280); }
+function marksFor(list) {
+  G.setMarks(list.map(([c, cap]) => { const m = el("div", "mark" + (cap ? " cap" : "")), b = el("b"); if (!cap) b.append(img(c)); b.append(cap ? c.cap : c.name); m.append(b);
+    return cap ? { lon: c.lon, lat: c.lat, el: m } : { lon: c.e.lon, lat: c.e.small ? c.lat - 0.0001 : c.e.lat, el: m }; }));
+}
+const regionView = r => { const b = REGBOX[r]; if (b) G.fitBox(b, 1.05); else G.flyTo(G.state.cam.lon, 20, G.distFit()); };
+const focus = (c, pad) => c.e.small ? G.fitBox([c.lon - 3, c.lat - 3, c.lon + 3, c.lat + 3], 1) : G.fitBox(c.e.mb, pad || 2.2);
+function fitAll(cs, pad) { const ref = cs[0].e.lon, bs = cs.map(c => { const b = c.e.small ? [c.lon - 1, c.lat - 1, c.lon + 1, c.lat + 1] : c.e.mb, d = Math.round((ref - (b[0] + b[2]) / 2) / 360) * 360; return [b[0] + d, b[1], b[2] + d, b[3]]; });
+  G.fitBox(bs.reduce((m, b) => [Math.min(m[0], b[0]), Math.min(m[1], b[1]), Math.max(m[2], b[2]), Math.max(m[3], b[3])]), pad || 1.35); }
+
+let toastT = 0;
+function toast(text, c) { const n = $("toast"); n.textContent = ""; if (c) n.append(img(c)); n.append(text); n.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => n.classList.remove("on"), 1900); }
+const terrName = e => TERR[e.tname] || e.tname;
+const dist = (a, b) => { const d = Math.PI / 180, x = (a.lon - b.lon) * d * Math.cos((a.lat + b.lat) / 2 * d), y = (a.lat - b.lat) * d; return x * x + y * y; };
+function rivals(c, ok) { const pool = C.filter(o => o !== c && o.cont === c.cont && (!ok || ok(o))).sort((a, b) => dist(c, a) - dist(c, b)).slice(0, 7); return shuffle([c, ...shuffle(pool).slice(0, 3)]); }
+
+/* ---------- Übersicht ---------- */
+const MODES = {
+  mix: { n: "Tagesrunde", types: ["name", "loc", "flag", "cap", "cont", "flagloc", "shape", "capr", "nb"], len: 10 },
+  cont: { n: "Kontinente", icon: "globe", types: ["cont"], len: 10, pool: () => true },
+  isl: { n: "Inseln", icon: "isl", types: ["loc", "name"], len: 10, pool: c => c.e.nb.length === 0 },
+  loc: { n: "Finden", icon: "pin", types: ["loc"], len: 10 },
+  name: { n: "Benennen", icon: "name", types: ["name"], len: 10 },
+  cap: { n: "Hauptstadt", icon: "cap", types: ["cap", "capr"], len: 10 },
+  flag: { n: "Flaggen", icon: "flag", types: ["flag", "flagloc"], len: 10 },
+  shape: { n: "Umriss", icon: "shape", types: ["shape"], len: 10 },
+  nb: { n: "Nachbarn", icon: "nb", types: ["nb"], len: 6 },
+  match: { n: "Paare", icon: "match", types: [], len: 5 }
+};
+const inRegion = c => S.region === "W" || c.cont === S.region;
+const eligible = (c, t) => t === "shape" ? (c.e.pm && !c.e.small) : t === "nb" ? c.e.nb.length > 0 : true;
+function dueCount() { const d = today(); let n = 0; for (const c of C) if (inRegion(c)) for (const t of MODES.mix.types) { const s = S.cards[c.id + ":" + t]; if (s && s[1] <= d) n++; } return n; }
+function renderTop() {
+  const { l, base, next } = level(S.xp);
+  $("lvn").textContent = l; $("lv").style.setProperty("--p", Math.round((S.xp - base) / (next - base) * 100) + "%");
+  $("lvname").textContent = TITLES[Math.min(l - 1, TITLES.length - 1)]; $("xptxt").textContent = S.xp + " / " + next + " XP";
+  const alive = S.day >= today() - 1 && S.streak > 0;
+  $("dayxp").textContent = S.day === today() ? S.dayXp : 0; $("streakn").textContent = alive ? S.streak : 0; $("streak").classList.toggle("off", !(alive && S.day === today()));
+}
+function layout() { const t = ($("prompt").hidden ? document.querySelector("header") : $("prompt")).getBoundingClientRect().bottom, b = $("sheet").getBoundingClientRect().top; G.setFree(t, b); }
+function renderHome(keepCam) {
+  view = "home"; Q = null; G.setTap(homeTap); paint.clear(); G.setMarks([]);
+  $("top").hidden = false; $("qtop").hidden = true; $("prompt").hidden = true;
+  renderTop();
+  const sh = $("sheet"); sh.textContent = "";
+  const pool = C.filter(inRegion), due = dueCount();
+  const cta = el("button", "cta"); cta.id = "go"; const pl = el("span", "pl"); pl.append(svg("play")); cta.append(pl, el("b", "", "Tagesrunde"));
+  if (due) { const b = el("span", "badge"); b.append(svg("clock"), String(due)); b.title = "fällige Wiederholungen"; cta.append(b); }
+  const nw = pool.filter(c => !S.seen[c.id]).length; if (nw) { const b = el("span", "badge"); b.append(svg("eye"), String(nw)); b.title = "noch nicht entdeckt"; cta.append(b); }
+  cta.onclick = () => startSession("mix"); sh.append(cta);
+  const chips = el("div", "chips");
+  for (const r in CONT) { const list = r === "W" ? C : C.filter(c => c.cont === r), b = el("button"); b.dataset.r = r; b.setAttribute("aria-pressed", S.region === r);
+    const ring = el("i", "ring"); ring.style.setProperty("--p", Math.round(list.filter(mastered).length / list.length * 100) + "%"); b.append(ring, CONT[r]);
+    b.onclick = () => { S.region = r; save(); renderHome(); }; chips.append(b); }
+  sh.append(chips);
+  const modes = el("div", "modes");
+  for (const m of ["loc", "name", "cap", "flag", "cont", "isl", "shape", "nb", "match"]) { const b = el("button"); b.dataset.m = m; b.append(svg(MODES[m].icon), MODES[m].n); b.onclick = () => startSession(m); modes.append(b); }
+  sh.append(modes, el("p", "credit", "Bilder: NASA Blue Marble · Sentinel-2 cloudless von EOX · Grenzen: Natural Earth"));
+  G.setStyle(style); layout(); if (!keepCam) regionView(S.region);
+}
+function showInfo(c, move) {
+  paint.clear(); paint.set(c.e.key, "target"); marksFor([[c, true]]); G.repaint();
+  const sh = $("sheet"); sh.textContent = "";
+  const card = el("div", "card"), t = el("div", "grow"), pr = el("div", "pipsrow"), m = mastery(c); for (let i = 1; i <= 5; i++) pr.append(el("i", i <= m ? "on" : ""));
+  const p = el("p"); p.append("★ " + c.cap); t.append(el("h2", "", c.name), p, pr);
+  const x = el("button", "rbtn ghost"); x.id = "back"; x.setAttribute("aria-label", "Zur Übersicht"); x.append(svg("home")); x.onclick = () => renderHome(true);
+  card.append(img(c, "fl"), t, x); sh.append(card);
+  if (c.e.nb.length) { const nb = el("div", "nbs"); for (const o of c.e.nb) { const b = el("button"); b.append(img(o), el("span", "", o.name)); b.onclick = () => showInfo(o, true); nb.append(b); } sh.append(nb); }
+  layout(); if (move) focus(c, 2.6);
+}
+function homeTap(e) { if (!e) return; if (!e.c) return toast(terrName(e)); S.seen[e.c.id] || (S.seen[e.c.id] = 1, save()); showInfo(e.c, G.state.cam.dist > 2.2); }
+
+const viewFor = c => regionView(S.region === "W" || (Q && Q.wide) ? c.cont : S.region);
+/* ---------- Runden ---------- */
+let Q = null, autoT = 0;
+function buildSession(mode) {
+  const M = MODES[mode], d = today(), pool = C.filter(M.pool || inRegion).sort((a, b) => b.e.area - a.e.area), out = [], used = new Set();
+  if (mode === "match") { const seen = pool.filter(c => S.seen[c.id]), src = seen.length >= 8 ? seen : pool; for (let i = 0; i < M.len; i++) { const a = src[Math.floor(Math.random() * src.length)]; out.push({ type: "match", kind: i % 2 ? "cap" : "flag", c: a, cs: rivals(a, o => src.includes(o) && o.cap !== a.cap) }); } return out; }
+  const add = (c, t, extra) => { const k = c.id + ":" + t; if (used.has(k) || !eligible(c, t)) return false; used.add(k); out.push(Object.assign({ c, type: t }, extra)); return true; };
+  const due = []; for (const c of pool) for (const t of M.types) { const s = S.cards[c.id + ":" + t]; if (s && s[1] <= d) due.push([s[1] + s[0] / 10 + Math.random() / 20, c, t]); }
+  due.sort((a, b) => a[0] - b[0]);
+  const maxNew = mode === "mix" ? 5 : M.len, keep = mode === "mix" ? Math.min(4, pool.filter(c => !S.seen[c.id]).length) : 0;
+  for (const [, c, t] of due) { if (out.length >= M.len - keep) break; add(c, t); }
+  let nNew = 0; const intros = [], perC = mode === "mix" || M.types.length > 1 ? 2 : 1;
+  for (const c of pool) { if (out.length >= M.len) break; const isNew = !S.seen[c.id]; if (isNew && nNew >= maxNew) continue;
+    let added = 0; for (const t of M.types) { if (added >= perC || out.length >= M.len) break; if (!S.cards[c.id + ":" + t] && add(c, t)) added++; }
+    if (added && isNew) { nNew++; intros.push({ c, type: "intro" }); } }
+  if (out.length < M.len) { const later = []; for (const c of pool) for (const t of M.types) { const s = S.cards[c.id + ":" + t]; if (s && s[1] > d) later.push([s[1] + Math.random(), c, t]); }
+    later.sort((a, b) => a[0] - b[0]); for (const [, c, t] of later) { if (out.length >= M.len) break; add(c, t, { early: true }); } }
+  shuffle(out);
+  if (mode === "mix") { const seen = pool.filter(c => S.seen[c.id] || intros.some(i => i.c === c)); if (seen.length >= 4) { const a = seen[Math.floor(Math.random() * seen.length)]; out.push({ type: "match", kind: "flag", c: a, cs: rivals(a, o => seen.includes(o)) }); } }
+  return intros.concat(out);
+}
+function startSession(mode) {
+  const list = buildSession(mode);
+  if (!list.some(q => q.type !== "intro")) { toast("Hier gibt es gerade nichts zu üben"); return; }
+  Q = { wide: !!MODES[mode].pool, mode, list, i: -1, right: 0, asked: 0, xp: 0, combo: 0, missed: new Map(), total: list.filter(q => q.type !== "intro").length, done: 0, lvl: level(S.xp).l };
+  view = "play"; $("top").hidden = true; $("qtop").hidden = false; G.state.auto = false; next();
+}
+function next() {
+  clearTimeout(autoT); clearInterval(blinkT); blink = false; paint.clear(); G.setMarks([]); G.setTap(null);
+  Q.i++; if (Q.i >= Q.list.length) return finish();
+  const q = Q.cur = Q.list[Q.i]; bars(); $("sheet").textContent = "";
+  ASK[q.type](q); G.setStyle(style); layout();
+}
+function bars() { $("qbar").style.width = Math.round(Q.done / Q.total * 100) + "%"; $("combo").textContent = Q.combo > 1 ? "×" + Q.combo : ""; }
+function prompt(kind, ...parts) { const p = $("prompt"); p.textContent = ""; p.hidden = false; const k = el("span", "kind"); k.append(svg(kind)); p.append(k, ...parts); }
+function addXp(xp) { const d = today(); if (S.day !== d) { S.streak = S.day === d - 1 ? S.streak + 1 : 1; S.day = d; S.dayXp = 0; } S.xp += xp; S.dayXp += xp; Q.xp += xp; save(); }
+function grade(q, ok, partial) {
+  const key = q.c.id + ":" + q.type, was = box(q.c, q.type);
+  if (!q.retry && !q.early) { const b = ok ? (was < 0 ? 2 : Math.min(5, was + 1)) : (was <= 0 ? 0 : 1); S.cards[key] = [b, today() + (ok ? IV[b] : 0)]; }
+  else if (q.early && !ok) S.cards[key] = [1, today()];
+  S.seen[q.c.id] = 1;
+  if (!q.retry) { Q.asked++; Q.done++; if (ok) Q.right++; }
+  let xp = 0;
+  if (ok) { Q.combo++; xp = q.retry ? 5 : 10 + 2 * Math.min(Q.combo - 1, 5); } else { Q.combo = 0; xp = partial ? 3 : 0; Q.missed.set(q.c.id, q.c); if (!q.retry) Q.list.splice(Math.min(Q.i + 4, Q.list.length), 0, { c: q.c, type: q.type, retry: true }); }
+  addXp(xp); bars(); return xp;
+}
+function feedback(q, ok, xp) {
+  G.setTap(null); const c = q.c, fb = el("div", "fb " + (ok ? "ok" : "no")), r = el("span", "res"), t = el("div", "grow");
+  r.append(svg(ok ? "ok" : "no")); t.append(el("b", "", c.name), el("small", "", "★ " + c.cap));
+  const b = el("button", "rbtn"); b.id = "next"; b.setAttribute("aria-label", "Weiter"); b.append(svg("next")); b.onclick = next;
+  fb.append(r, img(c), t); if (xp) fb.append(el("span", "xp", "+" + xp)); fb.append(b); $("sheet").append(fb); layout();
+  if (ok) autoT = setTimeout(next, 1700);
+}
+function showCountry(c, st, others) {
+  paint.set(c.e.key, st); const ls = [[c, false], [c, true]], cs = [c];
+  for (const o of others || []) { paint.set(o.e.key, "bad"); ls.push([o, false]); cs.push(o); }
+  marksFor(ls); if (cs.length > 1) fitAll(cs, 1.5); else focus(c, 2.2);
+  if (st === "reveal") reveal(); G.repaint();
+}
+function silhouette(c, size) {
+  const cv = el("canvas"), dpr = Math.min(devicePixelRatio || 1, 2), b = c.e.mb, lc = (b[0] + b[2]) / 2, la = (b[1] + b[3]) / 2, k = Math.cos(la * Math.PI / 180);
+  const w = (b[2] - b[0]) * k, h = b[3] - b[1], s = size * .9 / Math.max(w, h), x = cv.getContext("2d");
+  cv.width = cv.height = size * dpr; cv.style.width = cv.style.height = size + "px"; x.scale(dpr, dpr); x.translate(size / 2, size / 2);
+  x.beginPath(); for (const r of c.e.main) { for (let i = 0; i < r.pts.length; i += 2) { const px = (r.pts[i] - lc) * k * s, py = -(r.pts[i + 1] - la) * s; i ? x.lineTo(px, py) : x.moveTo(px, py); } x.closePath(); }
+  x.fillStyle = "#ff7a45"; x.fill("evenodd"); x.lineWidth = 2; x.lineJoin = "round"; x.strokeStyle = "#fff"; x.stroke(); return cv;
+}
+const nameEl = c => el("span", "", c.name);
+const ASK = {
+  intro(q) { const c = q.c; $("prompt").hidden = true; paint.set(c.e.key, "target"); focus(c, 2.6); marksFor([[c, true]]);
+    const card = el("div", "card"), t = el("div", "grow"); t.append(el("div", "new", "Neu"), el("h2", "", c.name), el("p", "", "★ " + c.cap));
+    const b = el("button", "rbtn"); b.id = "next"; b.setAttribute("aria-label", "Gemerkt, weiter"); b.append(svg("ok")); b.onclick = () => { S.seen[c.id] = 1; next(); };
+    card.append(img(c, "fl"), t, b); $("sheet").append(card); },
+  loc(q) { prompt("pin", img(q.c, "fl"), nameEl(q.c)); tapQ(q); },
+  flagloc(q) { prompt("pin", img(q.c, "fl big")); tapQ(q); },
+  capr(q) { const s = el("span", "capname", "★ " + q.c.cap); prompt("pin", s); tapQ(q); },
+  name(q) { const c = q.c; prompt("name"); paint.set(c.e.key, "target"); focus(c, 3); choiceQ(q, rivals(c).map(o => ({ c: o, label: o.name, flag: true }))); },
+  cap(q) { const c = q.c; prompt("cap", img(c, "fl"), nameEl(c)); paint.set(c.e.key, "target"); focus(c, 3); choiceQ(q, rivals(c, o => o.cap !== c.cap).map(o => ({ c: o, label: "★ " + o.cap }))); },
+  flag(q) { const c = q.c; prompt("flag", img(c, "fl big")); viewFor(c); choiceQ(q, rivals(c).map(o => ({ c: o, label: o.name }))); },
+  shape(q) { const c = q.c; prompt("shape", silhouette(c, 150)); viewFor(c); choiceQ(q, rivals(c, o => o.e.pm && !o.e.small).map(o => ({ c: o, label: o.name, flag: true }))); },
+  cont(q) { const c = q.c; prompt("globe", img(c, "fl"), nameEl(c)); G.flyTo(G.state.cam.lon, 15, G.distFit());
+    const grid = el("div", "opts"); for (const k of ["EU", "AS", "AF", "NA", "SA", "OC"]) { const b = el("button", "", CONT[k]); b.dataset.id = k;
+      b.onclick = () => { const ok = k === c.cont; for (const x of grid.children) { x.disabled = true; if (x.dataset.id === c.cont) x.classList.add("ok"); } if (!ok) b.classList.add("no");
+        for (const o of C) if (o.cont === c.cont) paint.set(o.e.key, "gold"); paint.set(c.e.key, ok ? "good" : "reveal"); marksFor([[c, false]]); regionView(c.cont); if (!ok) reveal(); G.repaint(); feedback(q, ok, grade(q, ok)); };
+      grid.append(b); } $("sheet").append(grid); },
+  nb(q) { const c = q.c, need = new Set(c.e.nb), found = new Set(); let wrong = 0; const cnt = el("span", "cnt", "0/" + need.size); cnt.id = "cnt";
+    prompt("nb", img(c, "fl"), nameEl(c), cnt); paint.set(c.e.key, "target"); fitAll([c, ...c.e.nb], 1.25);
+    const row = el("div", "row"), tr = el("div", "tries grow"); for (let i = 0; i < 3; i++) tr.append(el("i"));
+    const b = el("button", "rbtn ghost"); b.id = "reveal"; b.setAttribute("aria-label", "Auflösen"); b.append(svg("eye")); row.append(tr, b); $("sheet").append(row);
+    const end = ok => { row.remove(); for (const o of need) if (!found.has(o)) paint.set(o.e.key, "reveal"); marksFor([[c, false], ...[...need].map(o => [o, false])]); if (!ok) reveal(); G.repaint(); feedback(q, ok, grade(q, ok, found.size > 0)); };
+    b.onclick = () => end(false);
+    G.setTap(e => { if (!e) return; if (!e.c) return toast(terrName(e)); const o = e.c; if (o === c || found.has(o)) return;
+      if (need.has(o)) { found.add(o); paint.set(e.key, "good"); cnt.textContent = found.size + "/" + need.size; marksFor([...found].map(f => [f, false])); G.repaint(); if (found.size === need.size) end(wrong === 0); }
+      else { if (paint.get(e.key) === "bad") return; wrong++; paint.set(e.key, "bad"); toast(o.name, o); if (wrong <= 3) tr.children[3 - wrong].className = "gone"; G.repaint(); if (wrong >= 3) end(false); } }); },
+  match(q) { const kind = q.kind, cs = q.cs; prompt("match"); $("prompt").hidden = true; fitAll(cs, 1.4);
+    const grid = el("div", "match"), left = shuffle(cs.slice()), right = shuffle(cs.slice()); let sel = null, done = 0, miss = 0;
+    const mk = (c, side) => { const b = el("button"); b.dataset.id = c.id; b.dataset.side = side; if (side === "l") b.append(img(c)); else b.append(kind === "cap" ? "★ " + c.cap : c.name);
+      b.onclick = () => { if (b.classList.contains("done")) return; paint.clear(); if (side === "l") { paint.set(c.e.key, "target"); G.repaint(); }
+        if (!sel || sel.dataset.side === side) { if (sel) sel.classList.remove("sel"); sel = b; b.classList.add("sel"); return; }
+        const a = sel; sel = null; a.classList.remove("sel");
+        if (a.dataset.id === b.dataset.id) { a.classList.add("done"); b.classList.add("done"); done++; S.seen[c.id] = 1; paint.set(c.e.key, "good"); marksFor([[c, false]]); G.repaint(); addXp(4);
+          if (done === cs.length) { Q.asked++; Q.done++; if (!miss) { Q.right++; Q.combo++; } else Q.combo = 0; bars(); autoT = setTimeout(next, 900); } }
+        else { miss++; Q.missed.set(c.id, c); a.classList.add("no"); b.classList.add("no"); setTimeout(() => { a.classList.remove("no"); b.classList.remove("no"); }, 500); } };
+      return b; };
+    for (let i = 0; i < cs.length; i++) grid.append(mk(left[i], "l"), mk(right[i], "r")); $("sheet").append(grid); }
+};
+function tapQ(q) {
+  const c = q.c; let tries = 0; viewFor(c);
+  const row = el("div", "row"), tr = el("div", "tries grow"); for (let i = 0; i < 3; i++) tr.append(el("i"));
+  const b = el("button", "rbtn ghost"); b.id = "reveal"; b.setAttribute("aria-label", "Zeig es mir"); b.append(svg("eye")); row.append(tr, b); $("sheet").append(row);
+  const wrongs = [];
+  const end = (ok, partial) => { row.remove(); showCountry(c, ok || partial ? "good" : "reveal"); feedback(q, ok, grade(q, ok, partial)); };
+  b.onclick = () => end(false, false);
+  G.setTap(e => { if (!e) return; if (!e.c) return toast(terrName(e)); if (e.c === c) return end(tries === 0, tries > 0); if (paint.get(e.key) === "bad") return;
+    tries++; tr.children[3 - tries].className = "gone"; paint.set(e.key, "bad"); wrongs.push([e.c, false]); marksFor(wrongs); toast(e.c.name, e.c); G.repaint(); if (tries >= 3) end(false, false); });
+}
+function choiceQ(q, opts) {
+  const grid = el("div", "opts");
+  for (const o of opts) { const b = el("button"); if (o.flag) b.append(img(o.c)); b.append(el("span", "", o.label)); b.dataset.id = o.c.id;
+    b.onclick = () => { const ok = o.c === q.c; for (const x of grid.children) { x.disabled = true; if (x.dataset.id === q.c.id) x.classList.add("ok"); } if (!ok) b.classList.add("no");
+      showCountry(q.c, ok ? "good" : "reveal", ok || q.type === "cap" ? [] : [o.c]); feedback(q, ok, grade(q, ok)); };
+    grid.append(b); }
+  $("sheet").append(grid);
+}
+const STAR = '<path d="M23 3l5.900 12.600 13.600 1.800-10 9.400 2.600 13.700L23 33.800 10.900 40.500l2.600-13.700-10-9.400 13.600-1.800z"/>';
+function finish() {
+  const pct = Q.asked ? Q.right / Q.asked : 0, stars = pct >= .9 ? 3 : pct >= .6 ? 2 : 1, lv = level(S.xp).l, mode = Q.mode, missed = [...Q.missed.values()], q = Q;
+  view = "home"; G.setTap(homeTap); paint.clear(); G.setMarks([]); $("prompt").hidden = true; $("qtop").hidden = true; $("top").hidden = false; renderTop();
+  const sh = $("sheet"); sh.textContent = ""; const r = el("div", "result"), st = el("div", "stars");
+  st.innerHTML = [1, 2, 3].map(i => '<svg viewBox="0 0 46 44" class="' + (i <= stars ? "on" : "") + '">' + STAR + "</svg>").join(""); r.append(st);
+  if (lv > q.lvl) r.append(el("h2", "", "Stufe " + lv + " · " + TITLES[Math.min(lv - 1, TITLES.length - 1)]));
+  const nums = el("div", "nums"); for (const [ic, v, colr] of [["ok", q.right + "/" + q.asked, "var(--good)"], ["bolt", "+" + q.xp, "var(--gold)"], ["flame", S.streak, "var(--accent)"]]) { const d = el("div"); const s = svg(ic); s.style.color = colr; d.append(s, String(v)); nums.append(d); }
+  r.append(nums);
+  if (missed.length) { const m = el("div", "miss"); for (const c of missed) { const b = el("button"); b.setAttribute("aria-label", c.name); b.append(img(c)); b.onclick = () => showInfo(c, true); m.append(b); } r.append(m); }
+  const row = el("div", "row"), again = el("button", "rbtn"), home = el("button", "rbtn ghost"); again.id = "again"; home.id = "home"; again.setAttribute("aria-label", "Noch eine Runde"); home.setAttribute("aria-label", "Zur Übersicht");
+  again.append(svg("again")); home.append(svg("home")); again.onclick = () => startSession(mode); home.onclick = () => renderHome(); row.append(again, home); r.append(row); sh.append(r);
+  Q = null; G.setStyle(style); layout(); regionView(S.region); if (stars >= 2) confetti();
+}
+$("quit").onclick = () => { clearTimeout(autoT); renderHome(); };
+$("zin").onclick = () => G.zoomBy(.5); $("zout").onclick = () => G.zoomBy(2); $("zfit").onclick = () => regionView(S.region);
+$("layers").onclick = () => { S.political = !S.political; save(); $("layers").setAttribute("aria-pressed", S.political); G.repaint(); };
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  const f = $("fx"), dpr = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight; f.width = w * dpr; f.height = h * dpr; const x = f.getContext("2d"), cols = ["#ff7a45", "#ffc94d", "#39d98a", "#6aa8ff"], ps = [];
+  for (let i = 0; i < 110; i++) ps.push({ x: w / 2, y: h * .45, vx: (Math.random() - .5) * 13, vy: -Math.random() * 12 - 3, r: 3 + Math.random() * 4, c: cols[i % 4], a: Math.random() * 6 });
+  const t0 = performance.now();
+  (function step(now) { x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h); const t = now - t0;
+    for (const p of ps) { p.x += p.vx; p.y += p.vy; p.vy += .32; p.a += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.globalAlpha = Math.max(0, 1 - t / 1900); x.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); x.restore(); }
+    if (t < 1900) requestAnimationFrame(step); else x.clearRect(0, 0, w, h); })(t0);
+}
+
+/* ---------- Start ---------- */
+async function start() {
+  $("load").hidden = false; $("retry").hidden = true; $("loadtxt").textContent = "Globus wird geladen …";
+  try {
+    const topo = await (await fetch("vendor/countries-50m.json")).json();
+    if (!G.ents.length) G.buildWorld(topo);
+    await G.initGlobe($("gl"), $("marks"));
+  } catch (e) { console.error(e); $("loadtxt").textContent = "Der Globus konnte nicht starten: " + (e && e.message || e); $("retry").hidden = false; return; }
+  $("load").hidden = true; $("layers").setAttribute("aria-pressed", S.political);
+  G.state.cam.lon = 12; G.state.cam.lat = 25; G.state.cam.dist = 6;
+  renderHome(); G.state.auto = false;
+  new ResizeObserver(() => { G.resize(); layout(); }).observe(document.body);
+  new ResizeObserver(layout).observe($("sheet"));
+}
+$("retry").onclick = start;
+window.__geo = { get S() { return S; }, get Q() { return Q; }, C, byId, G, tap: id => { const e = byId[id].e; return G.project(e.lon, e.lat); } };
+start();

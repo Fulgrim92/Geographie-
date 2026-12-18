@@ -1,0 +1,264 @@
+// 3D-Globus: Satellitenbild, Ländergrenzen als Ebene, scharfe Detailkacheln beim Hineinzoomen.
+import * as THREE from "./vendor/three.module.min.js";
+import { C, byId } from "./data.js";
+
+const D2R = Math.PI / 180, PI = Math.PI;
+export const xyz = (lon, lat, r = 1) => { const a = lon * D2R, b = lat * D2R, c = Math.cos(b); return new THREE.Vector3(r * c * Math.sin(a), r * Math.sin(b), r * c * Math.cos(a)); };
+const mx = lon => (lon + 180) / 360;
+const my = lat => { lat = Math.max(-85.05, Math.min(85.05, lat)); return .5 - Math.log(Math.tan(PI / 4 + lat * D2R / 2)) / (2 * PI); };
+const invMy = y => (2 * Math.atan(Math.exp((.5 - y) * 2 * PI)) - PI / 2) / D2R;
+const TILE = (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/${z}/${y}/${x}.jpg`;
+
+/* ---------- Geometrie aus den Natural-Earth-Daten ---------- */
+export const ents = [], entByKey = {};
+export function buildWorld(t) {
+  const tr = t.transform;
+  const arcs = t.arcs.map(a => { let x = 0, y = 0; const o = new Float32Array(a.length * 2);
+    for (let i = 0; i < a.length; i++) { const p = a[i]; if (tr) { x += p[0]; y += p[1]; o[2 * i] = x * tr.scale[0] + tr.translate[0]; o[2 * i + 1] = y * tr.scale[1] + tr.translate[1]; } else { o[2 * i] = p[0]; o[2 * i + 1] = p[1]; } }
+    return o; });
+  const owners = new Map();
+  const get = (key, c, tname) => entByKey[key] || (ents.push(entByKey[key] = { key, c: c || null, tname, pm: null, pe: null, rings: [], nbAll: new Set(), nb: [] }), entByKey[key]);
+  for (const g of t.objects.countries.geometries) {
+    const name = g.properties && g.properties.name, id = g.id;
+    if (id === "010") continue;
+    const key = name === "Kosovo" ? "XK" : name === "N. Cyprus" ? "196" : name === "Somaliland" ? "706" : (id && byId[id]) ? id : "t:" + name;
+    const e = get(key, byId[key], name);
+    if (!e.pm) { e.pm = new Path2D(); e.pe = new Path2D(); }
+    const polys = g.type === "Polygon" ? [g.arcs] : g.type === "MultiPolygon" ? g.arcs : [];
+    for (const poly of polys) poly.forEach((ring, ri) => {
+      const pts = [];
+      for (const ai of ring) { const idx = ai < 0 ? ~ai : ai, a = arcs[idx], n = a.length / 2;
+        let o = owners.get(idx); if (!o) owners.set(idx, o = new Set()); o.add(key);
+        for (let j = pts.length ? 1 : 0; j < n; j++) { const p = ai < 0 ? n - 1 - j : j; let lon = a[2 * p]; if (pts.length) { const prev = pts[pts.length - 2]; if (lon - prev > 180) lon -= 360; else if (lon - prev < -180) lon += 360; } pts.push(lon, a[2 * p + 1]); } }
+      let w = 999, s = 999, ea = -999, no = -999, area = 0;
+      for (let i = 0; i < pts.length; i += 2) { const lon = pts[i], lat = pts[i + 1], j = (i + 2) % pts.length;
+        if (i === 0) { e.pm.moveTo(mx(lon), my(lat)); e.pe.moveTo((lon + 180) / 180, (90 - lat) / 180); } else { e.pm.lineTo(mx(lon), my(lat)); e.pe.lineTo((lon + 180) / 180, (90 - lat) / 180); }
+        area += (((pts[j] - lon + 540) % 360) - 180) * D2R * (2 + Math.sin(lat * D2R) + Math.sin(pts[j + 1] * D2R));
+        if (lon < -180 || lon > 180) e.wrap = true; if (lon < w) w = lon; if (lon > ea) ea = lon; if (lat < s) s = lat; if (lat > no) no = lat; }
+      e.pm.closePath(); e.pe.closePath();
+      if (ri === 0) e.rings.push({ pts, b: [w, s, ea, no], a: Math.abs(area) / 2 });
+    });
+  }
+  for (const o of owners.values()) if (o.size > 1) { const ks = [...o]; for (const a of ks) for (const b of ks) if (a !== b) entByKey[a].nbAll.add(b); }
+  for (const c of C) if (!entByKey[c.id]) get(c.id, c, c.name);
+  const uni = bs => bs.reduce((m, b) => [Math.min(m[0], b[0]), Math.min(m[1], b[1]), Math.max(m[2], b[2]), Math.max(m[3], b[3])]);
+  for (const e of ents) {
+    if (e.rings.length) { const mxa = Math.max(...e.rings.map(r => r.a)); e.area = e.rings.reduce((s, r) => s + r.a, 0); e.bbox = uni(e.rings.map(r => r.b)); e.main = e.rings.filter(r => r.a >= mxa * .12); e.mb = uni(e.main.map(r => r.b)); }
+    else { e.area = 0; e.main = []; e.bbox = e.mb = [e.c.lon - .1, e.c.lat - .1, e.c.lon + .1, e.c.lat + .1]; }
+    const latc = (e.mb[1] + e.mb[3]) / 2;
+    e.size = Math.min(Math.max((e.mb[2] - e.mb[0]) * Math.cos(latc * D2R), e.mb[3] - e.mb[1]), Math.sqrt(e.area) / D2R * 1.6);
+    e.small = !e.pm || e.size < 1.7;
+    e.lon = e.small && e.c ? e.c.lon : (e.mb[0] + e.mb[2]) / 2; e.lat = e.small && e.c ? e.c.lat : latc;
+    if (e.c) { e.c.e = e; e.nb = [...e.nbAll].map(k => entByKey[k]).filter(n => n.c).map(n => n.c); }
+  }
+  ents.sort((a, b) => b.area - a.area);
+  for (const e of ents) { const used = new Set([...e.nbAll].map(k => entByKey[k].ci)); let h = 0; for (const ch of e.key) h = (h * 31 + ch.charCodeAt(0)) % 997; let ci = h % 6, n = 0; while (used.has(ci + 1) && n++ < 6) ci = (ci + 1) % 6; e.ci = ci + 1; }
+}
+
+/* ---------- Szene ---------- */
+let renderer, scene, camera, earth, atmo, uni, overlayCv, overlayCtx, overlayTex, hitCtx, cvEl, marksEl;
+let vw = 300, vh = 300, need = true, styleFn = () => null, onTap = null, onMove = null;
+const cam = { lon: 12, lat: 30, dist: 3.2, shiftY: 0, freeH: 300, freeW: 300 };
+const FOV = 34;
+const focal = () => (vh / 2) / Math.tan(FOV * D2R / 2);
+export const distFit = () => { const R = .46 * Math.min(cam.freeW, cam.freeH); const a = Math.atan(R / focal()); return Math.max(1.6, 1 / Math.sin(a)); };
+const DMIN = 1.012;
+const pxPerDeg = () => focal() / (cam.dist - 1) * D2R;
+export const state = { cam, get auto() { return auto; }, set auto(v) { auto = v; need = true; }, tiles: true };
+let auto = false, marks = [], dots = [], patch = null, patchGen = 0, patchTimer = 0, lastMove = 0;
+const tileCache = new Map();
+
+const EARTH_VS = `varying vec2 vUv; varying vec3 vN; varying vec3 vNv;
+void main(){ vUv=uv; vN=normalize(position); vNv=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
+const EARTH_FS = `uniform sampler2D dayMap; uniform sampler2D nightMap; uniform sampler2D waterMap; uniform sampler2D overlayMap; uniform vec3 sunDir; uniform vec3 camDir; uniform float tint;
+varying vec2 vUv; varying vec3 vN; varying vec3 vNv;
+void main(){
+  vec3 day=texture2D(dayMap,vUv).rgb; vec3 night=texture2D(nightMap,vUv).rgb; float water=texture2D(waterMap,vUv).r; vec4 ov=texture2D(overlayMap,vUv);
+  float nd=dot(vN,sunDir); float lit=smoothstep(-0.18,0.22,nd);
+  day=pow(day,vec3(0.92))*1.08;
+  vec3 h=normalize(sunDir+camDir); float spec=pow(max(dot(vN,h),0.0),70.0)*water*0.55;
+  vec3 col=mix(night*vec3(1.25,1.05,0.75)+day*0.05, day*(0.72+0.36*max(nd,0.0))+spec, lit);
+  col=mix(col, ov.rgb*(0.45+0.6*lit), ov.a*tint);
+  float fres=pow(1.0-max(vNv.z,0.0),3.2);
+  col+=vec3(0.30,0.55,1.0)*fres*(0.25+0.75*lit);
+  gl_FragColor=vec4(col,1.0);
+}`;
+const ATMO_VS = `varying vec3 vNv; void main(){ vNv=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
+const ATMO_FS = `varying vec3 vNv; void main(){ float i=pow(clamp(0.72-dot(vNv,vec3(0.0,0.0,1.0)),0.0,1.0),2.6); gl_FragColor=vec4(0.32,0.60,1.0,1.0)*i*1.5; }`;
+
+function sphere(seg) {
+  const pos = [], uv = [], idx = [], nx = seg * 2, ny = seg;
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const lon = -180 + 360 * i / nx, lat = 90 - 180 * j / ny, v = xyz(lon, lat); pos.push(v.x, v.y, v.z); uv.push(i / nx, 1 - j / ny); }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
+export async function initGlobe(canvas, marksLayer) {
+  cvEl = canvas; marksEl = marksLayer;
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setClearColor(0x04070d, 1);
+  scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(FOV, 1, .002, 60);
+  const sp = [], sc = []; for (let i = 0; i < 1400; i++) { const v = new THREE.Vector3().randomDirection().multiplyScalar(30); sp.push(v.x, v.y, v.z); const b = .35 + Math.random() * .65; sc.push(b, b, Math.min(1, b + .12)); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3)); sg.setAttribute("color", new THREE.Float32BufferAttribute(sc, 3));
+  scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true })));
+  const max = renderer.capabilities.maxTextureSize, TW = max >= 4096 ? 4096 : 2048;
+  overlayCv = document.createElement("canvas"); overlayCv.width = TW; overlayCv.height = TW / 2; overlayCtx = overlayCv.getContext("2d");
+  overlayTex = new THREE.CanvasTexture(overlayCv); overlayTex.anisotropy = renderer.capabilities.getMaxAnisotropy(); overlayTex.generateMipmaps = true; overlayTex.minFilter = THREE.LinearMipmapLinearFilter;
+  hitCtx = document.createElement("canvas").getContext("2d");
+  const load = (src, fallback) => new Promise(res => new THREE.TextureLoader().load(src, t => { t.anisotropy = renderer.capabilities.getMaxAnisotropy(); res(t); }, undefined, () => { const d = new THREE.DataTexture(new Uint8Array(fallback), 1, 1); d.needsUpdate = true; res(d); }));
+  const [day, night, water] = await Promise.all([load("vendor/earth-blue-marble.jpg", [20, 60, 110, 255]), load("vendor/earth-night.jpg", [0, 0, 0, 255]), load("vendor/earth-water.png", [0, 0, 0, 255])]);
+  uni = { dayMap: { value: day }, nightMap: { value: night }, waterMap: { value: water }, overlayMap: { value: overlayTex }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, camDir: { value: new THREE.Vector3(0, 0, 1) }, tint: { value: 1 } };
+  earth = new THREE.Mesh(sphere(72), new THREE.ShaderMaterial({ uniforms: uni, vertexShader: EARTH_VS, fragmentShader: EARTH_FS }));
+  scene.add(earth);
+  atmo = new THREE.Mesh(sphere(32), new THREE.ShaderMaterial({ vertexShader: ATMO_VS, fragmentShader: ATMO_FS, side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+  atmo.scale.setScalar(1.13); scene.add(atmo);
+  for (const c of C) if (c.e.small) { const d = document.createElement("i"); d.className = "dot"; marksEl.append(d); dots.push({ c, el: d, x: 0, y: 0, on: false }); }
+  gestures(); resize(); requestAnimationFrame(frame);
+}
+export function resize() {
+  const r = cvEl.getBoundingClientRect(); if (!r.width) return;
+  vw = r.width; vh = r.height; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(vw, vh, false); need = true;
+}
+/* freie Fläche zwischen Kopfzeile und Bedienfeld: dorthin wird der Globus geschoben */
+export function setFree(top, bottom) { cam.freeH = Math.max(120, bottom - top); cam.freeW = vw; cam.shiftTarget = vh / 2 - (top + bottom) / 2; need = true; }
+function applyCamera() {
+  cam.lat = Math.max(-80, Math.min(80, cam.lat)); cam.dist = Math.max(DMIN, Math.min(distFit() * 1.25, cam.dist));
+  const p = xyz(cam.lon, cam.lat, cam.dist); camera.position.copy(p); camera.up.set(0, 1, 0); camera.lookAt(0, 0, 0);
+  camera.aspect = vw / vh; camera.near = Math.max(.0015, (cam.dist - 1) * .2); camera.far = cam.dist + 40;
+  if (Math.abs(cam.shiftY) > .5) camera.setViewOffset(vw, vh, 0, cam.shiftY, vw, vh); else camera.clearViewOffset();
+  camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  const cd = p.clone().normalize(), right = new THREE.Vector3(0, 1, 0).cross(cd).normalize(), up = cd.clone().cross(right);
+  uni.camDir.value.copy(cd); uni.sunDir.value.copy(cd).addScaledVector(right, .75).addScaledVector(up, .3).normalize();
+}
+export function project(lon, lat) {
+  const v = xyz(lon, lat), cd = uni.camDir.value; if (v.dot(cd) < 1 / cam.dist + .02) return null;
+  v.project(camera); return [(v.x + 1) / 2 * vw, (1 - v.y) / 2 * vh];
+}
+export function unproject(sx, sy) {
+  const ndc = new THREE.Vector2(sx / vw * 2 - 1, -(sy / vh) * 2 + 1), rc = new THREE.Raycaster(); rc.setFromCamera(ndc, camera);
+  const o = rc.ray.origin, d = rc.ray.direction, b = o.dot(d), c = o.dot(o) - 1, disc = b * b - c; if (disc < 0) return null;
+  const p = o.clone().addScaledVector(d, -b - Math.sqrt(disc)); return [Math.atan2(p.x, p.z) / D2R, Math.asin(Math.max(-1, Math.min(1, p.y))) / D2R];
+}
+export function pick(sx, sy) {
+  let best = null, bd = 22 * 22;
+  for (const m of dots) if (m.on) { const d = (m.x - sx) ** 2 + (m.y - sy) ** 2; if (d < bd) { bd = d; best = m.c.e; } }
+  if (best) return best;
+  const ll = unproject(sx, sy); if (!ll) return null;
+  const x = mx(ll[0]), y = my(ll[1]);
+  for (const e of ents) { if (!e.pm || ll[1] < e.bbox[1] || ll[1] > e.bbox[3]) continue;
+    for (const d of e.wrap ? [0, 1, -1] : [0]) { const lo = ll[0] + d * 360; if (lo < e.bbox[0] || lo > e.bbox[2]) continue; if (hitCtx.isPointInPath(e.pm, x + d, y, "evenodd")) return e; } }
+  return null;
+}
+
+/* ---------- Länder-Ebene ---------- */
+function paintLayer(ctx, key, scale, lw, detail) {
+  const hot = [], W = key === "pe" ? 2 : 0;
+  const fill = e => { ctx.fill(e[key], "evenodd"); if (W && e.wrap) for (const d of [-W, W]) { ctx.translate(d, 0); ctx.fill(e[key], "evenodd"); ctx.translate(-d, 0); } };
+  const stroke = e => { ctx.stroke(e[key]); if (W && e.wrap) for (const d of [-W, W]) { ctx.translate(d, 0); ctx.stroke(e[key]); ctx.translate(-d, 0); } };
+  if (detail) ctx.globalCompositeOperation = "source-atop";
+  for (const e of ents) { if (!e[key]) continue; const st = styleFn(e); if (!st) continue; ctx.fillStyle = st.fill; fill(e); if (st.hot) hot.push(e); }
+  ctx.globalCompositeOperation = "source-over";
+  ctx.lineJoin = "round"; ctx.lineWidth = lw * 2.6 / scale; ctx.strokeStyle = "rgba(0,0,0,.38)"; for (const e of ents) if (e[key]) stroke(e);
+  ctx.lineWidth = lw * 1.1 / scale; ctx.strokeStyle = "rgba(255,255,255,.92)"; for (const e of ents) if (e[key]) stroke(e);
+  ctx.lineWidth = lw * 3.2 / scale; ctx.strokeStyle = "#fff"; for (const e of hot) stroke(e);
+}
+let repaintQ = false;
+export function repaint() { repaintQ = true; need = true; }
+function doRepaint() {
+  repaintQ = false; const H = overlayCv.height;
+  overlayCtx.setTransform(1, 0, 0, 1, 0, 0); overlayCtx.clearRect(0, 0, overlayCv.width, H); overlayCtx.setTransform(H, 0, 0, H, 0, 0);
+  paintLayer(overlayCtx, "pe", H, 1, false); overlayTex.needsUpdate = true;
+  for (const d of dots) { const st = styleFn(d.c.e); d.el.style.background = st ? st.solid || st.fill : ""; d.el.classList.toggle("hot", !!(st && st.hot)); }
+  if (patch) composePatch();
+}
+export function setStyle(fn) { styleFn = fn; repaint(); }
+export function setTint(v) { uni.tint.value = v; need = true; }
+
+/* ---------- Detail beim Hineinzoomen: scharfe Grenzen und Sentinel-2-Kacheln ---------- */
+function schedulePatch() { clearTimeout(patchTimer); patchTimer = setTimeout(updatePatch, 260); }
+function updatePatch() {
+  if (cam.dist > 2.05) { if (patch) { scene.remove(patch.mesh); patch.tex.dispose(); patch.mesh.geometry.dispose(); patch = null; need = true; } return; }
+  const half = Math.min(60, (cam.dist - 1) * Math.max(vw, vh) / 2 / focal() / D2R * 1.25 + .2);
+  const lat0 = Math.max(-84, cam.lat - half), lat1 = Math.min(84, cam.lat + half), hl = Math.min(170, half / Math.max(.2, Math.cos(cam.lat * D2R)));
+  const xa = mx(cam.lon - hl), xb = mx(cam.lon + hl), ya = my(lat1), yb = my(lat0);
+  let z = Math.floor(Math.log2(7 / Math.max(xb - xa, yb - ya))); z = Math.max(2, Math.min(13, z)); const n = 2 ** z;
+  const tx0 = Math.floor(xa * n), tx1 = Math.floor(xb * n), ty0 = Math.max(0, Math.floor(ya * n)), ty1 = Math.min(n - 1, Math.floor(yb * n));
+  const nx = tx1 - tx0 + 1, ny = ty1 - ty0 + 1; if (nx < 1 || ny < 1 || nx > 9 || ny > 9) return;
+  const id = z + "/" + tx0 + "/" + ty0 + "/" + nx + "/" + ny; if (patch && patch.id === id) return;
+  const gen = ++patchGen, cv = document.createElement("canvas"), tl = document.createElement("canvas"); cv.width = tl.width = nx * 256; cv.height = tl.height = ny * 256;
+  const N = 40, pos = [], uv = [], idx = [];
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const lon = ((tx0 + nx * i / N) / n) * 360 - 180, lat = invMy((ty0 + ny * j / N) / n), v = xyz(lon, lat, 1.0006); pos.push(v.x, v.y, v.z); uv.push(i / N, 1 - j / N); }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const tex = new THREE.CanvasTexture(cv); tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+  if (patch) { scene.remove(patch.mesh); patch.tex.dispose(); patch.mesh.geometry.dispose(); }
+  patch = { id, gen, cv, tl, tex, mesh, z, n, tx0, ty0, nx, ny, loaded: 0 }; scene.add(mesh); composePatch();
+  if (state.tiles) for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
+    const k = z + "/" + (((x % n) + n) % n) + "/" + y, put = im => { if (!patch || patch.gen !== gen) return; patch.tl.getContext("2d").drawImage(im, (x - tx0) * 256, (y - ty0) * 256, 256, 256); patch.loaded++; composePatch(); };
+    const c = tileCache.get(k); if (c) { if (c.complete && c.naturalWidth) put(c); else c.addEventListener("load", () => put(c)); continue; }
+    const im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async"; im.onload = () => put(im); im.onerror = () => tileCache.delete(k); im.src = TILE(z, ((x % n) + n) % n, y);
+    tileCache.set(k, im); if (tileCache.size > 220) tileCache.delete(tileCache.keys().next().value);
+  }
+}
+function composePatch() {
+  const p = patch, ctx = p.cv.getContext("2d"), s = 256 * p.n;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, p.cv.width, p.cv.height); ctx.drawImage(p.tl, 0, 0);
+  for (const off of [0, -1, 1]) { const ox = (off * p.n - p.tx0) * 256; if (ox > p.cv.width || ox + s < 0) continue; ctx.setTransform(s, 0, 0, s, ox, -p.ty0 * 256); paintLayer(ctx, "pm", s, 1.25, true); }
+  p.tex.needsUpdate = true; need = true;
+}
+export const patchInfo = () => patch ? { id: patch.id, loaded: patch.loaded, tiles: patch.nx * patch.ny } : null;
+
+/* ---------- Marken (Hauptstadt-Sterne, Namen) ---------- */
+export function setMarks(list) { for (const m of marks) m.el.remove(); marks = list; for (const m of marks) marksEl.append(m.el); need = true; }
+function placeMarks() {
+  const ppd = pxPerDeg();
+  for (const d of dots) { const e = d.c.e, show = !e.pm || e.size * ppd < 15, p = show ? project(d.c.lon, d.c.lat) : null; d.on = !!p; d.el.style.display = p ? "" : "none"; if (p) { d.x = p[0]; d.y = p[1]; d.el.style.transform = `translate(${p[0]}px,${p[1]}px)`; } }
+  for (const m of marks) { const p = project(m.lon, m.lat); m.el.style.display = p ? "" : "none"; if (p) m.el.style.transform = `translate(${p[0]}px,${p[1]}px)`; }
+}
+
+/* ---------- Kamera ---------- */
+let fly = null;
+export function flyTo(lon, lat, dist, ms) {
+  const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const dl = ((lon - cam.lon + 540) % 360) - 180;
+  fly = { t0: performance.now(), ms: still ? 1 : (ms || 900), a: { lon: cam.lon, lat: cam.lat, dist: cam.dist }, b: { lon: cam.lon + dl, lat, dist: dist || cam.dist } }; auto = false; need = true;
+}
+export function fitBox(b, pad) {
+  const latc = (b[1] + b[3]) / 2, ang = Math.max((b[2] - b[0]) * Math.cos(latc * D2R), b[3] - b[1]) * D2R * (pad || 1.3) / 2;
+  const th = Math.atan(Math.min(cam.freeW, cam.freeH) / 2 / focal());
+  flyTo((b[0] + b[2]) / 2, latc, Math.min(distFit(), Math.max(DMIN + .012, 1 + ang / Math.tan(th))));
+}
+export function home() { flyTo(cam.lon, 22, distFit()); }
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (cam.shiftTarget != null && Math.abs(cam.shiftTarget - cam.shiftY) > .5) { cam.shiftY += (cam.shiftTarget - cam.shiftY) * .18; need = true; }
+  if (fly) { const u = Math.min(1, (now - fly.t0) / fly.ms), s = u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2, far = Math.max(fly.a.dist, fly.b.dist), hop = Math.min(.5, Math.abs(fly.b.lon - fly.a.lon) / 240) * Math.sin(PI * u);
+    cam.lon = fly.a.lon + (fly.b.lon - fly.a.lon) * s; cam.lat = fly.a.lat + (fly.b.lat - fly.a.lat) * s; cam.dist = Math.exp(Math.log(fly.a.dist) + (Math.log(fly.b.dist) - Math.log(fly.a.dist)) * s) + hop * (far - 1) * .5;
+    if (u >= 1) { cam.lon = ((fly.b.lon + 540) % 360) - 180; fly = null; schedulePatch(); } need = true; }
+  else if (vel && !ptr.size) { cam.lon -= vel[0]; cam.lat += vel[1]; vel[0] *= .93; vel[1] *= .93; if (Math.abs(vel[0]) + Math.abs(vel[1]) < .01) { vel = null; schedulePatch(); } need = true; }
+  else if (auto && !ptr.size) { cam.lon += .05; need = true; }
+  if (repaintQ) doRepaint();
+  if (!need) return; need = false;
+  applyCamera(); placeMarks(); renderer.render(scene, camera); if (onMove) onMove();
+}
+export const kick = () => { need = true; };
+
+/* ---------- Gesten ---------- */
+const ptr = new Map(); let gest = null, vel = null;
+function gestures() {
+  const el = cvEl;
+  el.addEventListener("pointerdown", e => { el.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); fly = null; vel = null; auto = false;
+    if (ptr.size === 1) gest = { x: e.offsetX, y: e.offsetY, t: performance.now(), moved: 0, multi: false }; else if (gest) gest.multi = true; });
+  el.addEventListener("pointermove", e => { const p = ptr.get(e.pointerId); if (!p) return; const nx = e.offsetX, ny = e.offsetY, k = 1 / pxPerDeg();
+    if (ptr.size === 1) { const dx = (nx - p.x) * k / Math.max(.25, Math.cos(cam.lat * D2R)), dy = (ny - p.y) * k; cam.lon -= dx; cam.lat += dy; vel = [dx, dy]; if (gest) gest.moved += Math.abs(nx - p.x) + Math.abs(ny - p.y); }
+    else if (ptr.size === 2) { const o = [...ptr.entries()].find(([id]) => id !== e.pointerId)[1]; const d0 = Math.hypot(p.x - o.x, p.y - o.y) || 1, d1 = Math.hypot(nx - o.x, ny - o.y) || 1; cam.dist = 1 + (cam.dist - 1) * d0 / d1; vel = null; }
+    p.x = nx; p.y = ny; lastMove = performance.now(); need = true; });
+  const up = e => { if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId);
+    if (ptr.size === 0 && gest) { const g = gest; gest = null; if (performance.now() - lastMove > 90) vel = null; schedulePatch();
+      if (e.type === "pointerup" && !g.multi && g.moved < 10 && performance.now() - g.t < 700) { vel = null; if (onTap) onTap(pick(g.x, g.y)); } } };
+  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  el.addEventListener("wheel", e => { e.preventDefault(); fly = null; auto = false; cam.dist = 1 + (cam.dist - 1) * Math.exp(e.deltaY * .0016); need = true; schedulePatch(); }, { passive: false });
+}
+export function zoomBy(f) { flyTo(cam.lon, cam.lat, Math.max(DMIN, Math.min(distFit(), 1 + (cam.dist - 1) * f)), 350); }
+export function setTap(fn) { onTap = fn; }
+export function setOnMove(fn) { onMove = fn; }
