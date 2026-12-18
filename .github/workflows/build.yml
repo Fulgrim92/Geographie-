@@ -2,7 +2,7 @@ name: build-apk
 on:
   push:
     branches: [main]
-    paths: ['www/**', 'scripts/**', 'package.json', 'capacitor.config.json', '.github/workflows/build.yml']
+    paths: ['www/**', 'scripts/**', 'package.json', 'capacitor.config.json', 'min-apk.txt', '.github/workflows/build.yml']
   workflow_dispatch: {}
 permissions:
   contents: write
@@ -17,7 +17,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: npm install --no-audit --no-fund
-      - run: rm -f www/vendor/REPORT.txt && npx cap add android
+      - run: rm -f www/vendor/REPORT.txt && echo '{"v":${{ github.run_number }}}' > www/version.json && (cd www && zip -qr ../www.zip .) && ls -la www.zip
+      - run: npx cap add android
       - run: node scripts/android-patch.mjs
       - run: npx cap sync android
       - name: Gradle build
@@ -28,4 +29,4 @@ jobs:
       - name: Release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release create "v0.${{ github.run_number }}" weltenbummler.apk --title "Weltenbummler 0.${{ github.run_number }}" --notes "Automatischer Build aus ${{ github.sha }}. APK herunterladen und installieren; neuere Versionen lassen sich über die alte installieren." --latest
+          gh release create "v0.${{ github.run_number }}" weltenbummler.apk www.zip --title "Weltenbummler 0.${{ github.run_number }}" --notes "Automatischer Build aus ${{ github.sha }}. Die App holt dieses Update selbst (Menü > Update). minapk=$(cat min-apk.txt)" --latest

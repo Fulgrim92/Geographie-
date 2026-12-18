@@ -115,7 +115,10 @@ function renderHome(keepCam) {
     b.onclick = () => { S.region = r; save(); renderHome(); }; chips.append(b); }
   const modes = el("div", "modes");
   for (const m of ["loc", "name", "cap", "flag", "cont", "isl", "shape", "nb", "match"]) { const b = el("button"); b.dataset.m = m; b.append(svg(MODES[m].icon), MODES[m].n); b.onclick = () => startSession(m); modes.append(b); }
-  more.append(chips, modes, el("p", "credit", "Bilder: NASA Blue Marble · Sentinel-2 cloudless von EOX · Grenzen: Natural Earth" + (window.__prevLog ? " · Letzter Abbruch bei: " + window.__prevLog : ""))); sh.append(more);
+  const upd = el("div", "row upd"), ub = el("button", "regbtn"); ub.id = "upd";
+  if (update) { ub.textContent = "Update 0." + update.n + " installieren"; ub.classList.add("hot"); ub.onclick = applyUpdate; menu.classList.add("hot"); } else { ub.textContent = "Nach Update suchen"; ub.onclick = () => checkUpdate(true); }
+  upd.append(el("span", "grow credit", "Version 0." + version), ub);
+  more.append(chips, modes, upd, el("p", "credit", "Bilder: NASA Blue Marble · Sentinel-2 cloudless von EOX · Grenzen: Natural Earth" + (window.__prevLog ? " · Letzter Abbruch bei: " + window.__prevLog : ""))); sh.append(more);
   G.setStyle(style); layout(); if (!keepCam) regionView(S.region);
 }
 function showInfo(c, move) {
@@ -282,6 +285,29 @@ function confetti() {
     if (t < 1900) requestAnimationFrame(step); else x.clearRect(0, 0, w, h); })(t0);
 }
 
+/* ---------- Update aus dem GitHub-Repo ---------- */
+const REPO = "Fulgrim92/Geographie-", Updater = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorUpdater;
+let version = 0, update = null, updBusy = false;
+async function checkUpdate(manual) {
+  try {
+    version = (await (await fetch("version.json", { cache: "no-store" })).json()).v || 0;
+    const r = await (await fetch("https://api.github.com/repos/" + REPO + "/releases/latest", { cache: "no-store" })).json(), n = +String(r.tag_name || "").split(".")[1] || 0;
+    const url = name => ((r.assets || []).find(a => a.name === name) || {}).browser_download_url;
+    update = n > version ? { n, zip: url("www.zip"), apk: url("weltenbummler.apk"), minapk: +(/minapk=(\d+)/.exec(r.body || "") || [])[1] || 0 } : null;
+    if (manual && !update) toast("Version 0." + version + " ist aktuell");
+  } catch (e) { if (manual) toast("Keine Verbindung zu GitHub"); }
+  if (view === "home" && !Q && $("go")) renderHome(true);
+}
+async function applyUpdate() {
+  if (!update || updBusy) return; updBusy = true; const U = Updater(); let apk = 0;
+  try { apk = +String((await U.current()).native || "").split(".")[1] || 0; } catch (e) { }
+  if (U && update.zip && apk >= update.minapk) {
+    toast("Update 0." + update.n + " wird geladen …");
+    try { const b = await U.download({ url: update.zip, version: "0." + update.n }); await U.set({ id: b.id }); return; } catch (e) { toast("Update im Hintergrund fehlgeschlagen, öffne Download"); }
+  }
+  updBusy = false; if (update.apk) window.open(update.apk, "_system");
+}
+
 /* ---------- Start ---------- */
 const BOOT = "wb-boot";
 async function start() {
@@ -304,6 +330,8 @@ async function start() {
     await frames(2); window.__log("bild-ok"); stage("Grenzen zeichnen …");
     await new Promise(r => setTimeout(r, 150)); window.__log("grenzen"); G.state.hold = false; G.repaint(); await frames(2); window.__log("grenzen-ok");
     setTimeout(() => { localStorage.removeItem(BOOT); window.__log("ok"); }, 5000);
+    try { const U = Updater(); if (U) U.notifyAppReady(); } catch (e) { }
+    checkUpdate(false);
     $("hd").setAttribute("aria-pressed", tier >= 2); $("hd").textContent = tier >= 2 ? "HD" : tier === 1 ? "SD" : "LD";
   } catch (e) { console.error(e); window.__fail("Der Globus konnte nicht starten: " + (e && e.message || e)); return; }
   window.__started = true;
