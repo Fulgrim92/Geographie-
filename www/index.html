@@ -176,6 +176,11 @@ svg.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;strok
 <canvas id="fx"></canvas>
 <script>
 // Zeigt Startfehler an, statt endlos "wird geladen" stehen zu lassen.
+// Startprotokoll: übersteht einen Absturz und wird beim nächsten Start angezeigt.
+(function () { var K = "wb-log", prev = null; try { prev = localStorage.getItem(K); localStorage.setItem(K, "start"); } catch (e) {}
+  if (prev && !/ok$/.test(prev)) { window.__prevLog = prev; }
+  window.__log = function (s) { try { localStorage.setItem(K, (localStorage.getItem(K) || "") + ">" + s); } catch (e) {} }; })();
+document.addEventListener("DOMContentLoaded", function () { if (window.__prevLog) { var p = document.createElement("div"); p.id = "prevlog"; p.style.cssText = "margin-top:14px;font-size:12px;opacity:.8"; p.textContent = "Letzter Start endete bei: " + window.__prevLog; document.getElementById("loadtxt").after(p); } });
 window.__fail = function (msg) { var t = document.getElementById("loadtxt"), l = document.getElementById("load"); if (!t || window.__started) return; l.hidden = false; var m = /Chrome\/(\d+)/.exec(navigator.userAgent);
   t.textContent = msg + (m ? " (WebView " + m[1] + ")" : ""); document.getElementById("retry").hidden = false; };
 window.addEventListener("error", function (e) { window.__fail("Fehler beim Start: " + (e.message || (e.target && (e.target.src || e.target.href)) || "unbekannt")); }, true);

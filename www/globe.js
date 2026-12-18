@@ -67,7 +67,8 @@ const focal = () => (vh / 2) / Math.tan(FOV * D2R / 2);
 export const distFit = () => { const R = .46 * Math.min(cam.freeW, cam.freeH); const a = Math.atan(R / focal()); return Math.max(1.6, 1 / Math.sin(a)); };
 const DMIN = 1.012;
 const pxPerDeg = () => focal() / (cam.dist - 1) * D2R;
-export const state = { cam, get auto() { return auto; }, set auto(v) { auto = v; need = true; }, tiles: true };
+const log = s => { if (window.__log) window.__log(s); };
+export const state = { hold: true, cam, get auto() { return auto; }, set auto(v) { auto = v; need = true; }, tiles: true };
 let auto = false, marks = [], dots = [], patch = null, patchGen = 0, patchTimer = 0, lastMove = 0;
 const tileCache = new Map();
 
@@ -99,21 +100,21 @@ export async function initGlobe(canvas, marksLayer, onStage, tier = 1) {
   cvEl = canvas; marksEl = marksLayer;
   renderer = new THREE.WebGLRenderer({ canvas, antialias: tier > 0, alpha: false, powerPreference: "high-performance" }); state.tier = tier;
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setClearColor(0x04070d, 1);
-  scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(FOV, 1, .002, 60);
+  log("gl"); scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(FOV, 1, .002, 60);
   const sp = [], sc = []; for (let i = 0; i < 1400; i++) { const v = new THREE.Vector3().randomDirection().multiplyScalar(30); sp.push(v.x, v.y, v.z); const b = .35 + Math.random() * .65; sc.push(b, b, Math.min(1, b + .12)); }
   const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3)); sg.setAttribute("color", new THREE.Float32BufferAttribute(sc, 3));
   scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true })));
   const max = renderer.capabilities.maxTextureSize, TW = tier >= 2 && max >= 4096 ? 4096 : 2048;
-  overlayCv = document.createElement("canvas"); overlayCv.width = TW; overlayCv.height = TW / 2; overlayCtx = overlayCv.getContext("2d");
+  overlayCv = document.createElement("canvas"); overlayCv.width = TW; overlayCv.height = TW / 2; overlayCtx = overlayCv.getContext("2d", { willReadFrequently: true });
   overlayTex = new THREE.CanvasTexture(overlayCv); overlayTex.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (tier >= 2) { overlayTex.generateMipmaps = true; overlayTex.minFilter = THREE.LinearMipmapLinearFilter; } else { overlayTex.generateMipmaps = false; overlayTex.minFilter = THREE.LinearFilter; }
-  hitCtx = document.createElement("canvas").getContext("2d");
+  hitCtx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   const px1 = rgba => { const d = new THREE.DataTexture(new Uint8Array(rgba), 1, 1); d.needsUpdate = true; return d; };
   const load = (src, ms) => new Promise(res => { let done = false; const fin = t => { if (!done) { done = true; res(t); } };
     new THREE.TextureLoader().load(src, t => { if (tier < 2) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (done) { late(src, t); } else fin(t); }, undefined, () => fin(null)); if (ms) setTimeout(() => fin(null), ms); });
   const late = (src, t) => { if (src.includes("earth-")) uni.dayMap.value = t; need = true; };
   if (onStage) onStage("Satellitenbild …");
   const day = await load("vendor/" + ["earth-1k.jpg", "earth-2k.jpg", "earth-blue-marble.jpg"][tier], 12000);
-  uni = { dayMap: { value: day || px1([20, 60, 110, 255]) }, nightMap: { value: px1([0, 0, 0, 255]) }, waterMap: { value: px1([0, 0, 0, 255]) }, overlayMap: { value: overlayTex }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, camDir: { value: new THREE.Vector3(0, 0, 1) }, tint: { value: 1 } };
+  log("bild"); uni = { dayMap: { value: day || px1([20, 60, 110, 255]) }, nightMap: { value: px1([0, 0, 0, 255]) }, waterMap: { value: px1([0, 0, 0, 255]) }, overlayMap: { value: overlayTex }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, camDir: { value: new THREE.Vector3(0, 0, 1) }, tint: { value: 1 } };
   if (tier >= 1) setTimeout(() => load(tier >= 2 ? "vendor/earth-night.jpg" : "vendor/night-2k.jpg").then(t => { if (t) { uni.nightMap.value = t; need = true; } }), 1500);
   if (tier >= 2) setTimeout(() => load("vendor/earth-water.png").then(t => { if (t) { uni.waterMap.value = t; need = true; } }), 2500);
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); if (state.onLost) state.onLost(); });
@@ -122,7 +123,7 @@ export async function initGlobe(canvas, marksLayer, onStage, tier = 1) {
   atmo = new THREE.Mesh(sphere(32), new THREE.ShaderMaterial({ vertexShader: ATMO_VS, fragmentShader: ATMO_FS, side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
   atmo.scale.setScalar(1.13); scene.add(atmo);
   for (const c of C) if (c.e.small) { const d = document.createElement("i"); d.className = "dot"; marksEl.append(d); dots.push({ c, el: d, x: 0, y: 0, on: false }); }
-  gestures(); resize(); requestAnimationFrame(frame);
+  log("szene"); gestures(); resize(); requestAnimationFrame(frame);
 }
 export function resize() {
   const r = cvEl.getBoundingClientRect(); if (!r.width) return;
@@ -167,7 +168,7 @@ function paintLayer(ctx, key, scale, lw, detail) {
   if (detail) ctx.globalCompositeOperation = "source-atop";
   for (const e of ents) { if (!e[key]) continue; const st = styleFn(e); if (!st) continue; ctx.fillStyle = st.fill; fill(e); if (st.hot) hot.push(e); }
   ctx.globalCompositeOperation = "source-over";
-  ctx.lineJoin = "round"; ctx.lineWidth = lw * 2.6 / scale; ctx.strokeStyle = "rgba(0,0,0,.38)"; for (const e of ents) if (e[key]) stroke(e);
+  ctx.lineJoin = "round"; if (state.tier >= 2) { ctx.lineWidth = lw * 2.6 / scale; ctx.strokeStyle = "rgba(0,0,0,.38)"; for (const e of ents) if (e[key]) stroke(e); }
   ctx.lineWidth = lw * 1.1 / scale; ctx.strokeStyle = "rgba(255,255,255,.92)"; for (const e of ents) if (e[key]) stroke(e);
   ctx.lineWidth = lw * 3.2 / scale; ctx.strokeStyle = "#fff"; for (const e of hot) stroke(e);
 }
@@ -183,7 +184,7 @@ function doRepaint() {
 export function setStyle(fn) { styleFn = fn; repaint(); }
 
 /* ---------- Detail beim Hineinzoomen: scharfe Grenzen und Sentinel-2-Kacheln ---------- */
-function schedulePatch() { clearTimeout(patchTimer); patchTimer = setTimeout(updatePatch, 260); }
+function schedulePatch() { if (state.noPatch) return; clearTimeout(patchTimer); patchTimer = setTimeout(updatePatch, 260); }
 function updatePatch() {
   if (cam.dist > 2.05) { if (patch) { scene.remove(patch.mesh); patch.tex.dispose(); patch.mesh.geometry.dispose(); patch = null; uni.tint.value = 1; need = true; } return; }
   const half = Math.min(60, (cam.dist - 1) * Math.max(vw, vh) / 2 / focal() / D2R * 1.25 + .2);
@@ -203,14 +204,14 @@ function updatePatch() {
   if (patch) { scene.remove(patch.mesh); patch.tex.dispose(); patch.mesh.geometry.dispose(); }
   patch = { id, gen, cv, tl, tex, mesh, z, n, tx0, ty0, nx, ny, loaded: 0 }; scene.add(mesh); composePatch();
   if (state.tiles) for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
-    const k = z + "/" + (((x % n) + n) % n) + "/" + y, put = im => { if (!patch || patch.gen !== gen) return; patch.tl.getContext("2d").drawImage(im, (x - tx0) * 256, (y - ty0) * 256, 256, 256); patch.loaded++; composePatch(); };
+    const k = z + "/" + (((x % n) + n) % n) + "/" + y, put = im => { if (!patch || patch.gen !== gen) return; patch.tl.getContext("2d", { willReadFrequently: true }).drawImage(im, (x - tx0) * 256, (y - ty0) * 256, 256, 256); patch.loaded++; composePatch(); };
     const c = tileCache.get(k); if (c) { if (c.complete && c.naturalWidth) put(c); else c.addEventListener("load", () => put(c)); continue; }
     const im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async"; im.onload = () => put(im); im.onerror = () => tileCache.delete(k); im.src = TILE(z, ((x % n) + n) % n, y);
     tileCache.set(k, im); if (tileCache.size > 220) tileCache.delete(tileCache.keys().next().value);
   }
 }
 function composePatch() {
-  const p = patch, ctx = p.cv.getContext("2d"), s = 256 * p.n;
+  const p = patch, ctx = p.cv.getContext("2d", { willReadFrequently: true }), s = 256 * p.n;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, p.cv.width, p.cv.height); ctx.drawImage(p.tl, 0, 0);
   for (const off of [0, -1, 1]) { const ox = (off * p.n - p.tx0) * 256; if (ox > p.cv.width || ox + s < 0) continue; ctx.setTransform(s, 0, 0, s, ox, -p.ty0 * 256); paintLayer(ctx, "pm", s, 1.25, false); }
   p.tex.needsUpdate = true; uni.tint.value = 0; need = true;
@@ -246,9 +247,9 @@ function frame(now) {
     if (u >= 1) { cam.lon = ((fly.b.lon + 540) % 360) - 180; fly = null; schedulePatch(); } need = true; }
   else if (vel && !ptr.size) { cam.lon -= vel[0]; cam.lat += vel[1]; vel[0] *= .93; vel[1] *= .93; if (Math.abs(vel[0]) + Math.abs(vel[1]) < .01) { vel = null; schedulePatch(); } need = true; }
   else if (auto && !ptr.size) { cam.lon += .05; need = true; }
-  if (repaintQ) doRepaint();
+  if (repaintQ && !state.hold) doRepaint();
   if (!need) return; need = false;
-  applyCamera(); placeMarks(); renderer.render(scene, camera); if (onMove) onMove();
+  applyCamera(); placeMarks(); renderer.render(scene, camera); state.frames = (state.frames || 0) + 1; if (onMove) onMove();
 }
 export const kick = () => { need = true; };
 

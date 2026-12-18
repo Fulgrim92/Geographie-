@@ -107,7 +107,7 @@ function renderHome(keepCam) {
   sh.append(chips);
   const modes = el("div", "modes");
   for (const m of ["loc", "name", "cap", "flag", "cont", "isl", "shape", "nb", "match"]) { const b = el("button"); b.dataset.m = m; b.append(svg(MODES[m].icon), MODES[m].n); b.onclick = () => startSession(m); modes.append(b); }
-  sh.append(modes, el("p", "credit", "Bilder: NASA Blue Marble · Sentinel-2 cloudless von EOX · Grenzen: Natural Earth"));
+  sh.append(modes, el("p", "credit", "Bilder: NASA Blue Marble · Sentinel-2 cloudless von EOX · Grenzen: Natural Earth" + (window.__prevLog ? " · Letzter Abbruch bei: " + window.__prevLog : "")));
   G.setStyle(style); layout(); if (!keepCam) regionView(S.region);
 }
 function showInfo(c, move) {
@@ -280,9 +280,10 @@ async function start() {
   $("load").hidden = false; $("retry").hidden = true;
   const stage = t => { $("loadtxt").textContent = t; };
   try {
-    stage("Grenzen …");
+    window.__log("daten"); stage("Grenzen …");
     const topo = await (await fetch("vendor/countries-50m.json")).json();
     if (!G.ents.length) G.buildWorld(topo);
+    window.__log("welt");
     stage("3D-Ansicht …");
     // Absturzschutz: bricht ein Start ab, beginnt der nächste eine Grafikstufe sparsamer.
     let tier = S.hd ? 2 : 1; const pend = localStorage.getItem(BOOT);
@@ -290,7 +291,11 @@ async function start() {
     localStorage.setItem(BOOT, String(tier));
     G.state.onLost = () => { window.__started = false; window.__fail("Der Grafikspeicher hat nicht gereicht. Beim nächsten Start nutze ich eine sparsamere Darstellung."); };
     await G.initGlobe($("gl"), $("marks"), stage, tier);
-    setTimeout(() => localStorage.removeItem(BOOT), 6000);
+    const frames = n => new Promise(r => { const f0 = G.state.frames || 0, t0 = Date.now(), iv = setInterval(() => { G.kick(); if ((G.state.frames || 0) >= f0 + n || Date.now() - t0 > 4000) { clearInterval(iv); r(); } }, 60); });
+    G.state.noPatch = tier === 0;
+    await frames(2); window.__log("bild-ok"); stage("Grenzen zeichnen …");
+    await new Promise(r => setTimeout(r, 150)); window.__log("grenzen"); G.state.hold = false; G.repaint(); await frames(2); window.__log("grenzen-ok");
+    setTimeout(() => { localStorage.removeItem(BOOT); window.__log("ok"); }, 5000);
     $("hd").setAttribute("aria-pressed", tier >= 2); $("hd").textContent = tier >= 2 ? "HD" : tier === 1 ? "SD" : "LD";
   } catch (e) { console.error(e); window.__fail("Der Globus konnte nicht starten: " + (e && e.message || e)); return; }
   window.__started = true;
