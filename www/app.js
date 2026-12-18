@@ -154,10 +154,10 @@ function renderHome(keepCam) {
   if (update) { ub.textContent = "Update 0." + update.n + " installieren"; ub.classList.add("hot"); ub.onclick = applyUpdate; menu.classList.add("hot"); } else { ub.textContent = "Nach Update suchen"; ub.onclick = () => checkUpdate(true); }
   const hd = el("button", "regbtn"); hd.id = "hd"; hd.textContent = "Bild: " + ["LD", "SD", "HD"][gfx]; hd.setAttribute("aria-label", "Bildqualität umschalten"); hd.onclick = () => { S.hd = !(gfx >= 2); save(); localStorage.removeItem(BOOT); location.reload(); };
   upd.append(el("span", "grow credit", "Version 0." + version), hd, ub);
-  let uerr = null; try { uerr = localStorage.getItem("wb-upderr"); } catch (e) { }
-  if (uerr && update) { const row = el("div", "row upd"), dl = el("button", "regbtn", "APK laden"); dl.id = "apkdl"; dl.onclick = () => { if (update.apk) window.open(update.apk, "_system"); }; row.append(el("span", "grow credit", "Update-Hinweis: " + uerr), dl); modes.after(row); }
+  let uerr = null, hintRow = null; try { uerr = localStorage.getItem("wb-upderr"); } catch (e) { }
+  if (uerr && update) { const row = el("div", "row upd"), dl = el("button", "regbtn", "APK laden"); dl.id = "apkdl"; dl.onclick = () => { if (update.apk) window.open(update.apk, "_system"); }; row.append(el("span", "grow credit", "Update-Hinweis: " + uerr), dl); hintRow = row; }
   for (const [id, ic, name, fn] of [["tourbtn", "tour", "Tour", () => startTour()], ["spacebtn", "planet", "Weltall", () => enterSpace()]]) { const b = el("button"); b.id = id; b.append(svg(ic), name); b.onclick = fn; modes.append(b); }
-  more.append(chips, modes, upd, el("p", "credit", "Bilder: NASA Blue Marble · Sentinel-2 cloudless von EOX · Höhen: Mapzen Terrain Tiles · Grenzen: Natural Earth" + (window.__prevLog ? " · Letzter Abbruch bei: " + window.__prevLog : ""))); sh.append(more);
+  more.append(chips, modes, upd, ...(hintRow ? [hintRow] : []), el("p", "credit", "Bilder: NASA Blue Marble · Sentinel-2 cloudless von EOX · Höhen: Mapzen Terrain Tiles · Grenzen: Natural Earth" + (window.__prevLog ? " · Letzter Abbruch bei: " + window.__prevLog : ""))); sh.append(more);
   G.setStyle(style); layout(); if (!keepCam) regionView(S.region);
 }
 function showInfo(c, move) {
