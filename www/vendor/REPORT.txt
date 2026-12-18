@@ -1,0 +1,97 @@
+
+added 48 packages, and audited 49 packages in 3s
+
+6 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+v@1.0.0 /tmp/v
+├── @emnapi/runtime@1.11.3 extraneous
+├── @img/sharp-wasm32@0.35.6 extraneous
+├── flag-icons@7.9.0
+├── sharp@0.35.6
+├── three-globe@2.45.7
+├── three@0.170.0
+└── world-atlas@2.0.2
+
+node_modules/three-globe/example/img:
+total 4152
+drwxr-xr-x  2 runner runner    4096 Dec 18 11:50 .
+drwxr-xr-x 21 runner runner    4096 Dec 18 11:50 ..
+-rw-r--r--  1 runner runner 1461877 Dec 18 11:50 earth-blue-marble.jpg
+-rw-r--r--  1 runner runner   94795 Dec 18 11:50 earth-dark.jpg
+-rw-r--r--  1 runner runner  244680 Dec 18 11:50 earth-day.jpg
+-rw-r--r--  1 runner runner  715000 Dec 18 11:50 earth-night.jpg
+-rw-r--r--  1 runner runner  378243 Dec 18 11:50 earth-topology.png
+-rw-r--r--  1 runner runner  430200 Dec 18 11:50 earth-water.png
+-rw-r--r--  1 runner runner  904154 Dec 18 11:50 night-sky.png
+
+node_modules/three/build:
+total 8156
+drwxr-xr-x 2 runner runner    4096 Dec 18 11:50 .
+drwxr-xr-x 5 runner runner    4096 Dec 18 11:50 ..
+-rw-r--r-- 1 runner runner 1325462 Dec 18 11:50 three.cjs
+-rw-r--r-- 1 runner runner 1314681 Dec 18 11:50 three.module.js
+-rw-r--r-- 1 runner runner  691648 Dec 18 11:50 three.module.min.js
+-rw-r--r-- 1 runner runner 1680061 Dec 18 11:50 three.webgpu.js
+-rw-r--r-- 1 runner runner  822115 Dec 18 11:50 three.webgpu.min.js
+-rw-r--r-- 1 runner runner 1678710 Dec 18 11:50 three.webgpu.nodes.js
+-rw-r--r-- 1 runner runner  821624 Dec 18 11:50 three.webgpu.nodes.min.js
+000 https://eoimages.gsfc.nasa.gov/images/imagerecords/73000/73751/world.topo.bathy.200407.3x21600x10800.jpg
+/tmp/big.jpg: cannot open `/tmp/big.jpg' (No such file or directory)
+000 https://eoimages.gsfc.nasa.gov/images/imagerecords/73000/73909/world.topo.bathy.200412.3x21600x10800.jpg
+/tmp/big.jpg: cannot open `/tmp/big.jpg' (No such file or directory)
+000 https://eoimages.gsfc.nasa.gov/images/imagerecords/73000/73751/world.topo.bathy.200407.3x5400x2700.jpg
+/tmp/big.jpg: cannot open `/tmp/big.jpg' (No such file or directory)
+279
+2.9M	/home/runner/work/Geographie-/Geographie-/www/vendor/flags
+/home/runner/work/_temp/14d4f2a7-ac07-4c04-b5b6-7d4eb47ba2d4.sh: line 23: identify: command not found
+== https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/3/3/4.jpg
+HTTP/2 200 
+access-control-allow-origin: https://localhost
+access-control-allow-credentials: true
+content-length: 20913
+content-type: image/jpeg
+/tmp/t.bin: JPEG image data, JFIF standard 1.01, aspect ratio, density 1x1, segment length 16, baseline, precision 8, 256x256, components 3
+== https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/11/700/1100.jpg
+HTTP/2 200 
+access-control-allow-origin: https://localhost
+access-control-allow-credentials: true
+content-length: 12759
+content-type: image/jpeg
+/tmp/t.bin: JPEG image data, JFIF standard 1.01, aspect ratio, density 1x1, segment length 16, baseline, precision 8, 256x256, components 3
+== https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2016_3857/default/g/3/3/4.jpg
+HTTP/2 404 
+access-control-allow-origin: https://localhost
+access-control-allow-credentials: true
+content-length: 1225
+/tmp/t.bin: PNG image data, 256 x 256, 8-bit/color RGBA, non-interlaced
+== https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/3/3/4.jpeg
+HTTP/2 200 
+content-type: image/jpeg
+content-length: 17304
+access-control-expose-headers: layer-identifier-request, layer-identifier-actual, layer-time-request, layer-time-actual
+access-control-allow-origin: *
+x-content-type-options: nosniff
+/tmp/t.bin: JPEG image data, JFIF standard 1.01, aspect ratio, density 1x1, segment length 16, baseline, precision 8, 256x256, components 3
+== https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/GoogleMapsCompatible_Level8/3/3/4.jpeg
+HTTP/2 200 
+content-type: image/jpeg
+content-length: 16529
+access-control-expose-headers: layer-identifier-request, layer-identifier-actual, layer-time-request, layer-time-actual
+access-control-allow-origin: *
+x-content-type-options: nosniff
+/tmp/t.bin: JPEG image data, JFIF standard 1.01, aspect ratio, density 1x1, segment length 16, baseline, precision 8, 256x256, components 3
+total 5256
+drwxr-xr-x 3 runner runner    4096 Dec 18 11:57 .
+drwxr-xr-x 3 runner runner    4096 Dec 18 11:50 ..
+-rw-r--r-- 1 runner runner    4361 Dec 18 11:57 REPORT.txt
+-rw-r--r-- 1 runner runner  756420 Dec 18 11:50 countries-50m.json
+-rw-r--r-- 1 runner runner 1461877 Dec 18 11:50 earth-blue-marble.jpg
+-rw-r--r-- 1 runner runner  715000 Dec 18 11:50 earth-night.jpg
+-rw-r--r-- 1 runner runner  378243 Dec 18 11:50 earth-topology.png
+-rw-r--r-- 1 runner runner  430200 Dec 18 11:50 earth-water.png
+drwxr-xr-x 2 runner runner   12288 Dec 18 11:57 flags
+-rw-r--r-- 1 runner runner  904154 Dec 18 11:50 night-sky.png
+-rw-r--r-- 1 runner runner    1081 Dec 18 11:50 three.LICENSE
+-rw-r--r-- 1 runner runner  691648 Dec 18 11:50 three.module.min.js
