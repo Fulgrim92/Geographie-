@@ -25,7 +25,7 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 /* ---------- Spielstand ---------- */
 const KEY = "weltenbummler-v1", IV = [0, 1, 3, 7, 16, 35];
 const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
-const fresh = () => ({ v: 1, xp: 0, streak: 0, day: 0, dayXp: 0, cards: {}, seen: {}, region: "EU", rev: 0, political: false });
+const fresh = () => ({ hd: false, v: 1, xp: 0, streak: 0, day: 0, dayXp: 0, cards: {}, seen: {}, region: "EU", rev: 0, political: false });
 let S = fresh();
 try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.v === 1) S = Object.assign(fresh(), s); } catch (e) { }
 const save = () => { S.rev++; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
@@ -262,6 +262,7 @@ function finish() {
 }
 $("quit").onclick = () => { clearTimeout(autoT); renderHome(); };
 $("zin").onclick = () => G.zoomBy(.5); $("zout").onclick = () => G.zoomBy(2); $("zfit").onclick = () => regionView(S.region);
+$("hd").onclick = () => { S.hd = !(G.state.tier >= 2); save(); localStorage.removeItem(BOOT); location.reload(); };
 $("layers").onclick = () => { S.political = !S.political; save(); $("layers").setAttribute("aria-pressed", S.political); G.repaint(); };
 function confetti() {
   if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
@@ -274,6 +275,7 @@ function confetti() {
 }
 
 /* ---------- Start ---------- */
+const BOOT = "wb-boot";
 async function start() {
   $("load").hidden = false; $("retry").hidden = true;
   const stage = t => { $("loadtxt").textContent = t; };
@@ -282,7 +284,14 @@ async function start() {
     const topo = await (await fetch("vendor/countries-50m.json")).json();
     if (!G.ents.length) G.buildWorld(topo);
     stage("3D-Ansicht …");
-    await G.initGlobe($("gl"), $("marks"), stage);
+    // Absturzschutz: bricht ein Start ab, beginnt der nächste eine Grafikstufe sparsamer.
+    let tier = S.hd ? 2 : 1; const pend = localStorage.getItem(BOOT);
+    if (pend != null) { tier = Math.max(0, +pend - 1); if (S.hd) { S.hd = false; save(); } }
+    localStorage.setItem(BOOT, String(tier));
+    G.state.onLost = () => { window.__started = false; window.__fail("Der Grafikspeicher hat nicht gereicht. Beim nächsten Start nutze ich eine sparsamere Darstellung."); };
+    await G.initGlobe($("gl"), $("marks"), stage, tier);
+    setTimeout(() => localStorage.removeItem(BOOT), 6000);
+    $("hd").setAttribute("aria-pressed", tier >= 2); $("hd").textContent = tier >= 2 ? "HD" : tier === 1 ? "SD" : "LD";
   } catch (e) { console.error(e); window.__fail("Der Globus konnte nicht starten: " + (e && e.message || e)); return; }
   window.__started = true;
   $("load").hidden = true; $("layers").setAttribute("aria-pressed", S.political);

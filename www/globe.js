@@ -95,26 +95,28 @@ function sphere(seg) {
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
 }
-export async function initGlobe(canvas, marksLayer, onStage) {
+export async function initGlobe(canvas, marksLayer, onStage, tier = 1) {
   cvEl = canvas; marksEl = marksLayer;
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: tier > 0, alpha: false, powerPreference: "high-performance" }); state.tier = tier;
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setClearColor(0x04070d, 1);
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(FOV, 1, .002, 60);
   const sp = [], sc = []; for (let i = 0; i < 1400; i++) { const v = new THREE.Vector3().randomDirection().multiplyScalar(30); sp.push(v.x, v.y, v.z); const b = .35 + Math.random() * .65; sc.push(b, b, Math.min(1, b + .12)); }
   const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3)); sg.setAttribute("color", new THREE.Float32BufferAttribute(sc, 3));
   scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true })));
-  const max = renderer.capabilities.maxTextureSize, TW = max >= 4096 ? 4096 : 2048;
+  const max = renderer.capabilities.maxTextureSize, TW = tier >= 2 && max >= 4096 ? 4096 : 2048;
   overlayCv = document.createElement("canvas"); overlayCv.width = TW; overlayCv.height = TW / 2; overlayCtx = overlayCv.getContext("2d");
-  overlayTex = new THREE.CanvasTexture(overlayCv); overlayTex.anisotropy = renderer.capabilities.getMaxAnisotropy(); overlayTex.generateMipmaps = true; overlayTex.minFilter = THREE.LinearMipmapLinearFilter;
+  overlayTex = new THREE.CanvasTexture(overlayCv); overlayTex.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (tier >= 2) { overlayTex.generateMipmaps = true; overlayTex.minFilter = THREE.LinearMipmapLinearFilter; } else { overlayTex.generateMipmaps = false; overlayTex.minFilter = THREE.LinearFilter; }
   hitCtx = document.createElement("canvas").getContext("2d");
   const px1 = rgba => { const d = new THREE.DataTexture(new Uint8Array(rgba), 1, 1); d.needsUpdate = true; return d; };
   const load = (src, ms) => new Promise(res => { let done = false; const fin = t => { if (!done) { done = true; res(t); } };
-    new THREE.TextureLoader().load(src, t => { t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (done) { late(src, t); } else fin(t); }, undefined, () => fin(null)); if (ms) setTimeout(() => fin(null), ms); });
-  const late = (src, t) => { if (src.includes("blue-marble")) uni.dayMap.value = t; need = true; };
+    new THREE.TextureLoader().load(src, t => { if (tier < 2) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (done) { late(src, t); } else fin(t); }, undefined, () => fin(null)); if (ms) setTimeout(() => fin(null), ms); });
+  const late = (src, t) => { if (src.includes("earth-")) uni.dayMap.value = t; need = true; };
   if (onStage) onStage("Satellitenbild …");
-  const day = await load("vendor/earth-blue-marble.jpg", 12000);
+  const day = await load("vendor/" + ["earth-1k.jpg", "earth-2k.jpg", "earth-blue-marble.jpg"][tier], 12000);
   uni = { dayMap: { value: day || px1([20, 60, 110, 255]) }, nightMap: { value: px1([0, 0, 0, 255]) }, waterMap: { value: px1([0, 0, 0, 255]) }, overlayMap: { value: overlayTex }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, camDir: { value: new THREE.Vector3(0, 0, 1) }, tint: { value: 1 } };
-  load("vendor/earth-night.jpg").then(t => { if (t) { uni.nightMap.value = t; need = true; } }); load("vendor/earth-water.png").then(t => { if (t) { uni.waterMap.value = t; need = true; } });
+  if (tier >= 1) setTimeout(() => load(tier >= 2 ? "vendor/earth-night.jpg" : "vendor/night-2k.jpg").then(t => { if (t) { uni.nightMap.value = t; need = true; } }), 1500);
+  if (tier >= 2) setTimeout(() => load("vendor/earth-water.png").then(t => { if (t) { uni.waterMap.value = t; need = true; } }), 2500);
+  canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); if (state.onLost) state.onLost(); });
   earth = new THREE.Mesh(sphere(72), new THREE.ShaderMaterial({ uniforms: uni, vertexShader: EARTH_VS, fragmentShader: EARTH_FS }));
   scene.add(earth);
   atmo = new THREE.Mesh(sphere(32), new THREE.ShaderMaterial({ vertexShader: ATMO_VS, fragmentShader: ATMO_FS, side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
@@ -124,7 +126,7 @@ export async function initGlobe(canvas, marksLayer, onStage) {
 }
 export function resize() {
   const r = cvEl.getBoundingClientRect(); if (!r.width) return;
-  vw = r.width; vh = r.height; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(vw, vh, false); need = true;
+  vw = r.width; vh = r.height; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, state.tier >= 2 ? 2 : state.tier === 1 ? 1.5 : 1)); renderer.setSize(vw, vh, false); need = true;
 }
 /* freie Fläche zwischen Kopfzeile und Bedienfeld: dorthin wird der Globus geschoben */
 export function setFree(top, bottom) { cam.freeH = Math.max(120, bottom - top); cam.freeW = vw; cam.shiftTarget = vh / 2 - (top + bottom) / 2; need = true; }
@@ -187,7 +189,7 @@ function updatePatch() {
   const half = Math.min(60, (cam.dist - 1) * Math.max(vw, vh) / 2 / focal() / D2R * 1.25 + .2);
   const lat0 = Math.max(-84, cam.lat - half), lat1 = Math.min(84, cam.lat + half), hl = Math.min(170, half / Math.max(.2, Math.cos(cam.lat * D2R)));
   const xa = mx(cam.lon - hl), xb = mx(cam.lon + hl), ya = my(lat1), yb = my(lat0);
-  let z = Math.floor(Math.log2(7 / Math.max(xb - xa, yb - ya))); z = Math.max(2, Math.min(13, z)); const n = 2 ** z;
+  let z = Math.floor(Math.log2((state.tier >= 2 ? 7 : 4.5) / Math.max(xb - xa, yb - ya))); z = Math.max(2, Math.min(13, z)); const n = 2 ** z;
   const tx0 = Math.floor(xa * n), tx1 = Math.floor(xb * n), ty0 = Math.max(0, Math.floor(ya * n)), ty1 = Math.min(n - 1, Math.floor(yb * n));
   const nx = tx1 - tx0 + 1, ny = ty1 - ty0 + 1; if (nx < 1 || ny < 1 || nx > 9 || ny > 9) return;
   const id = z + "/" + tx0 + "/" + ty0 + "/" + nx + "/" + ny; if (patch && patch.id === id) return;
