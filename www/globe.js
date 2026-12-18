@@ -219,11 +219,14 @@ function composePatch() {
 export const patchInfo = () => patch ? { id: patch.id, loaded: patch.loaded, tiles: patch.nx * patch.ny } : null;
 
 /* ---------- Marken (Hauptstadt-Sterne, Namen) ---------- */
+let cityMarks = [];
+export function setCities(list) { for (const m of cityMarks) m.el.remove(); cityMarks = list; for (const m of cityMarks) marksEl.append(m.el); need = true; }
 export function setMarks(list) { for (const m of marks) m.el.remove(); marks = list; for (const m of marks) marksEl.append(m.el); need = true; }
 function placeMarks() {
   const ppd = pxPerDeg();
   for (const d of dots) { const e = d.c.e, show = !e.pm || e.size * ppd < 15, p = show ? project(d.c.lon, d.c.lat) : null; d.on = !!p; d.el.style.display = p ? "" : "none"; if (p) { d.x = p[0]; d.y = p[1]; d.el.style.transform = `translate(${p[0]}px,${p[1]}px)`; } }
   for (const m of marks) { const p = project(m.lon, m.lat); m.el.style.display = p ? "" : "none"; if (p) m.el.style.transform = `translate(${p[0]}px,${p[1]}px)`; }
+  for (const m of cityMarks) { const p = project(m.lon, m.lat); m.el.style.display = p ? "" : "none"; if (p) m.el.style.transform = `translate(${p[0]}px,${p[1]}px)`; }
 }
 
 /* ---------- Kamera ---------- */
@@ -242,6 +245,7 @@ export function home() { flyTo(cam.lon, 22, distFit()); }
 function frame(now) {
   requestAnimationFrame(frame);
   if (cam.shiftTarget != null && Math.abs(cam.shiftTarget - cam.shiftY) > .5) { cam.shiftY += (cam.shiftTarget - cam.shiftY) * .18; need = true; }
+  if (state.alt) { state.alt(now, cam.shiftY); return; }
   if (fly) { const u = Math.min(1, (now - fly.t0) / fly.ms), s = u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2, far = Math.max(fly.a.dist, fly.b.dist), hop = Math.min(.5, Math.abs(fly.b.lon - fly.a.lon) / 240) * Math.sin(PI * u);
     cam.lon = fly.a.lon + (fly.b.lon - fly.a.lon) * s; cam.lat = fly.a.lat + (fly.b.lat - fly.a.lat) * s; cam.dist = Math.exp(Math.log(fly.a.dist) + (Math.log(fly.b.dist) - Math.log(fly.a.dist)) * s) + hop * (far - 1) * .5;
     if (u >= 1) { cam.lon = ((fly.b.lon + 540) % 360) - 180; fly = null; schedulePatch(); } need = true; }
@@ -252,23 +256,28 @@ function frame(now) {
   applyCamera(); placeMarks(); renderer.render(scene, camera); state.frames = (state.frames || 0) + 1; if (onMove) onMove();
 }
 export const kick = () => { need = true; };
+export const hideDots = h => { for (const d of dots) d.el.style.visibility = h ? "hidden" : ""; };
+export const view = () => ({ w: vw, h: vh });
 
 /* ---------- Gesten ---------- */
 const ptr = new Map(); let gest = null, vel = null;
 function gestures() {
   const el = cvEl;
-  el.addEventListener("pointerdown", e => { el.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); fly = null; vel = null; auto = false;
+  el.addEventListener("pointerdown", e => { if (state.alt) return; el.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); fly = null; vel = null; auto = false;
     if (ptr.size === 1) gest = { x: e.offsetX, y: e.offsetY, t: performance.now(), moved: 0, multi: false }; else if (gest) gest.multi = true; });
-  el.addEventListener("pointermove", e => { const p = ptr.get(e.pointerId); if (!p) return; const nx = e.offsetX, ny = e.offsetY, k = 1 / pxPerDeg();
+  el.addEventListener("pointermove", e => { if (state.alt) return; const p = ptr.get(e.pointerId); if (!p) return; const nx = e.offsetX, ny = e.offsetY, k = 1 / pxPerDeg();
     if (ptr.size === 1) { const dx = (nx - p.x) * k / Math.max(.25, Math.cos(cam.lat * D2R)), dy = (ny - p.y) * k; cam.lon -= dx; cam.lat += dy; vel = [dx, dy]; if (gest) gest.moved += Math.abs(nx - p.x) + Math.abs(ny - p.y); }
-    else if (ptr.size === 2) { const o = [...ptr.entries()].find(([id]) => id !== e.pointerId)[1]; const d0 = Math.hypot(p.x - o.x, p.y - o.y) || 1, d1 = Math.hypot(nx - o.x, ny - o.y) || 1; cam.dist = 1 + (cam.dist - 1) * d0 / d1; vel = null; }
+    else if (ptr.size === 2) { const o = [...ptr.entries()].find(([id]) => id !== e.pointerId)[1]; const d0 = Math.hypot(p.x - o.x, p.y - o.y) || 1, d1 = Math.hypot(nx - o.x, ny - o.y) || 1; const raw = 1 + (cam.dist - 1) * d0 / d1; if (raw > distFit() * 1.42) farOut(); cam.dist = raw; vel = null; }
     p.x = nx; p.y = ny; lastMove = performance.now(); need = true; });
-  const up = e => { if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId);
+  const up = e => { if (state.alt) { ptr.clear(); gest = null; return; } if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId);
     if (ptr.size === 0 && gest) { const g = gest; gest = null; if (performance.now() - lastMove > 90) vel = null; schedulePatch();
       if (e.type === "pointerup" && !g.multi && g.moved < 10 && performance.now() - g.t < 700) { vel = null; const hit = pick(g.x, g.y); if (window.__tapLog) window.__tapLog(g.x, g.y, hit); if (onTap) onTap(hit); } } };
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
-  el.addEventListener("wheel", e => { e.preventDefault(); fly = null; auto = false; cam.dist = 1 + (cam.dist - 1) * Math.exp(e.deltaY * .0016); need = true; schedulePatch(); }, { passive: false });
+  el.addEventListener("wheel", e => { if (state.alt) return; e.preventDefault(); fly = null; auto = false; const raw = 1 + (cam.dist - 1) * Math.exp(e.deltaY * .0016); if (raw > distFit() * 1.42 && e.deltaY > 0) farOut(); cam.dist = raw; need = true; schedulePatch(); }, { passive: false });
 }
+let farT = 0;
+function farOut() { const n = performance.now(); if (n - farT < 1500) return; farT = n; if (state.onSpace) { ptr.clear(); gest = null; state.onSpace(); } }
+export const getRenderer = () => renderer, getDayTex = () => uni.dayMap.value;
 export function zoomBy(f) { flyTo(cam.lon, cam.lat, Math.max(DMIN, Math.min(distFit(), 1 + (cam.dist - 1) * f)), 350); }
 export function setTap(fn) { onTap = fn; }
 export function setOnMove(fn) { onMove = fn; }

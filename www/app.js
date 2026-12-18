@@ -1,5 +1,6 @@
 import { C, byId, CONT, REGBOX, TERR } from "./data.js";
 import * as G from "./globe.js";
+import * as SP from "./space.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
@@ -18,6 +19,11 @@ const IC = {
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
   isl: '<path d="M3 18c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0"/><path d="M7 15c1-3 3-4 5-4s4 1 5 4"/><path d="M12 11V5M12 5c-2-1-4 0-4 1M12 5c2-1 4 0 4 1"/>',
   grid: '<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',
+  search: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>',
+  city: '<path d="M3 21V10l5-3v14M8 21V4l7 3v14M15 21v-9l6 2v7M2 21h20"/>',
+  planet: '<circle cx="12" cy="12" r="5"/><path d="M4.500 15.500c-2 1.800-2.900 3.300-2.200 4 1.200 1.200 6.600-1.700 11.900-6.400 5.400-4.800 8.700-9.600 7.500-10.800-.7-.7-2.300-.2-4.400 1"/>',
+  tour: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M10 8l4.500 2-4.500 2zM8 20h8M12 16v4"/>',
+  back: '<path d="M19 12H5M11 6l-6 6 6 6"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
   bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', flame: '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4 1-7 2-11z"/>'
 };
 const svg = (k, cls) => { const s = el("span"); s.innerHTML = '<svg class="ic ' + (cls || "") + '" viewBox="0 0 24 24">' + IC[k] + "</svg>"; return s.firstChild; };
@@ -26,7 +32,7 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 /* ---------- Spielstand ---------- */
 const KEY = "weltenbummler-v1", IV = [0, 1, 3, 7, 16, 35];
 const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
-const fresh = () => ({ hd: false, v: 1, xp: 0, streak: 0, day: 0, dayXp: 0, cards: {}, seen: {}, region: "EU", rev: 0, political: false });
+const fresh = () => ({ cities: false, tour: 0, hd: false, v: 1, xp: 0, streak: 0, day: 0, dayXp: 0, cards: {}, seen: {}, region: "EU", rev: 0, political: false });
 let S = fresh();
 try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.v === 1) S = Object.assign(fresh(), s); } catch (e) { }
 const save = () => { S.rev++; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
@@ -44,6 +50,7 @@ const MAST = ["", "255,196,92", "245,214,80", "200,220,90", "130,215,120", "57,2
 const SOLID = { target: "#ff7a45", good: "#39d98a", bad: "#ff5d6c", gold: "#ffc94d" };
 function style(e) {
   let p = paint.get(e.key); if (p === "reveal") p = blink ? "gold" : "target";
+  if (p === "pal") return e.c ? { fill: "rgba(" + PAL[e.ci - 1] + ",.62)", solid: "rgb(" + PAL[e.ci - 1] + ")" } : null;
   if (p) return { fill: SOLID[p] + "d0", solid: SOLID[p], hot: true };
   if (!e.c) return null;
   if (S.political) return { fill: "rgba(" + PAL[e.ci - 1] + ",.5)", solid: "rgb(" + PAL[e.ci - 1] + ")" };
@@ -68,6 +75,33 @@ function toast(text, c) { const n = $("toast"); n.textContent = ""; if (c) n.app
 const terrName = e => TERR[e.tname] || e.tname;
 const dist = (a, b) => { const d = Math.PI / 180, x = (a.lon - b.lon) * d * Math.cos((a.lat + b.lat) / 2 * d), y = (a.lat - b.lat) * d; return x * x + y * y; };
 function rivals(c, ok) { const pool = C.filter(o => o !== c && o.cont === c.cont && (!ok || ok(o))).sort((a, b) => dist(c, a) - dist(c, b)).slice(0, 7); return shuffle([c, ...shuffle(pool).slice(0, 3)]); }
+
+/* ---------- Städte ---------- */
+let cities = [], cityT = 0;
+const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+fetch("vendor/cities.json").then(r => r.json()).then(d => { const byA2 = {}; for (const c of C) byA2[c.a2] = c;
+  cities = d.map(a => { const co = byA2[a[4]]; return { name: a[0], lat: a[1], lon: a[2], pop: a[3], c: co, cap: !!(co && Math.abs(co.lat - a[1]) < .3 && Math.abs(co.lon - a[2]) < .3), n: norm(a[0]) }; }); updateCities(); }).catch(() => { });
+function cityMark(ct) { const m = el("div", "mark city" + (ct.cap ? " capc" : "")), b = el("b", "", (ct.cap ? "★ " : "") + ct.name); m.append(b); return { lon: ct.lon, lat: ct.lat, el: m }; }
+function updateCities() {
+  if (!S.cities || view !== "home" || !cities.length) return G.setCities([]);
+  const { w, h } = G.view(), far = G.state.cam.dist > 2.4, top = document.querySelector("header").getBoundingClientRect().bottom, bot = $("sheet").getBoundingClientRect().top, out = [], pts = [];
+  for (const ct of cities) { if (out.length >= (far ? 9 : 16)) break; if (far && ct.pop < 4000) break; const p = G.project(ct.lon, ct.lat); if (!p || p[0] < 30 || p[0] > w - 70 || p[1] < top + 26 || p[1] > bot - 8) continue; if (pts.some(q => Math.abs(q[0] - p[0]) < 74 && Math.abs(q[1] - p[1]) < 26)) continue; pts.push(p); out.push(cityMark(ct)); }
+  G.setCities(out);
+}
+G.setOnMove(() => { clearTimeout(cityT); cityT = setTimeout(updateCities, 220); });
+
+/* ---------- Suche ---------- */
+function openSearch() {
+  if (view !== "home") return; const box = $("search"); box.hidden = !box.hidden; if (box.hidden) return; const inp = $("q"), res = $("qres"); inp.value = ""; res.textContent = ""; setTimeout(() => inp.focus(), 50);
+  inp.oninput = () => { const q = norm(inp.value.trim()); res.textContent = ""; if (q.length < 2) return; const hits = [];
+    for (const c of C) { const n = norm(c.name), k = norm(c.cap), sc = n.startsWith(q) ? 0 : k.startsWith(q) ? 1 : n.includes(q) || k.includes(q) ? 2 : -1; if (sc >= 0) hits.push([sc, c, null]); }
+    for (const ct of cities) { if (ct.cap) continue; const sc = ct.n.startsWith(q) ? 3 : ct.n.includes(q) ? 4 : -1; if (sc >= 0) hits.push([sc, ct.c, ct]); if (hits.length > 60) break; }
+    hits.sort((a, b) => a[0] - b[0]);
+    for (const [, c, ct] of hits.slice(0, 7)) { const b = el("button"); if (c) b.append(img(c)); const t = el("span", "grow"); t.append(el("b", "", ct ? ct.name : c.name), el("small", "", ct ? (c ? c.name : "") : "★ " + c.cap)); b.append(t);
+      b.onclick = () => { box.hidden = true; inp.blur(); if (ct) { if (c) { S.seen[c.id] = S.seen[c.id] || 1; showInfo(c, false); } G.fitBox([ct.lon - 2.500, ct.lat - 2.500, ct.lon + 2.500, ct.lat + 2.500], 1); G.setMarks([cityMark(ct), ...(c ? [] : [])]); } else showInfo(c, true); };
+      res.append(b); }
+    if (!hits.length) res.append(el("p", "credit", "Nichts gefunden")); };
+}
 
 /* ---------- Übersicht ---------- */
 const MODES = {
@@ -94,7 +128,8 @@ function renderTop() {
 }
 function layout() { const t = ($("prompt").hidden ? document.querySelector("header") : $("prompt")).getBoundingClientRect().bottom, b = $("sheet").getBoundingClientRect().top; G.setFree(t, b); }
 function renderHome(keepCam) {
-  view = "home"; Q = null; G.setTap(homeTap); paint.clear(); G.setMarks([]);
+  if (!S.tour && !keepCam) return startTour();
+  view = "home"; document.body.classList.remove("inspace"); Q = null; G.setTap(homeTap); paint.clear(); G.setMarks([]);
   $("top").hidden = false; $("qtop").hidden = true; $("prompt").hidden = true;
   renderTop();
   const sh = $("sheet"); sh.textContent = "";
@@ -117,7 +152,9 @@ function renderHome(keepCam) {
   for (const m of ["loc", "name", "cap", "flag", "cont", "isl", "shape", "nb", "match"]) { const b = el("button"); b.dataset.m = m; b.append(svg(MODES[m].icon), MODES[m].n); b.onclick = () => startSession(m); modes.append(b); }
   const upd = el("div", "row upd"), ub = el("button", "regbtn"); ub.id = "upd";
   if (update) { ub.textContent = "Update 0." + update.n + " installieren"; ub.classList.add("hot"); ub.onclick = applyUpdate; menu.classList.add("hot"); } else { ub.textContent = "Nach Update suchen"; ub.onclick = () => checkUpdate(true); }
-  upd.append(el("span", "grow credit", "Version 0." + version), ub);
+  const hd = el("button", "regbtn"); hd.id = "hd"; hd.textContent = "Bild: " + ["LD", "SD", "HD"][gfx]; hd.setAttribute("aria-label", "Bildqualität umschalten"); hd.onclick = () => { S.hd = !(gfx >= 2); save(); localStorage.removeItem(BOOT); location.reload(); };
+  upd.append(el("span", "grow credit", "Version 0." + version), hd, ub);
+  for (const [id, ic, name, fn] of [["tourbtn", "tour", "Tour", () => startTour()], ["spacebtn", "planet", "Weltall", () => enterSpace()]]) { const b = el("button"); b.id = id; b.append(svg(ic), name); b.onclick = fn; modes.append(b); }
   more.append(chips, modes, upd, el("p", "credit", "Bilder: NASA Blue Marble · Sentinel-2 cloudless von EOX · Grenzen: Natural Earth" + (window.__prevLog ? " · Letzter Abbruch bei: " + window.__prevLog : ""))); sh.append(more);
   G.setStyle(style); layout(); if (!keepCam) regionView(S.region);
 }
@@ -128,12 +165,65 @@ function showInfo(c, move) {
   const p = el("p"); p.append("★ " + c.cap); t.append(el("h2", "", c.name), p, pr);
   const x = el("button", "rbtn ghost"); x.id = "back"; x.setAttribute("aria-label", "Zur Übersicht"); x.append(svg("home")); x.onclick = () => renderHome(true);
   card.append(img(c, "fl"), t, x); sh.append(card);
+  const big = cities.filter(ct => ct.c === c && !ct.cap).slice(0, 4);
+  if (big.length) { const row = el("div", "chips"); for (const ct of big) { const b = el("button"); b.append(svg("city"), ct.name); b.onclick = () => { G.fitBox([ct.lon - 2, ct.lat - 2, ct.lon + 2, ct.lat + 2], 1); G.setMarks([cityMark(ct)]); }; row.append(b); } sh.append(row); }
   if (c.e.nb.length) { const nb = el("div", "nbs"); for (const o of c.e.nb) { const b = el("button"); b.append(img(o), el("span", "", o.name)); b.onclick = () => showInfo(o, true); nb.append(b); } sh.append(nb); }
   layout(); if (move) focus(c, 2.6);
 }
 function homeTap(e) { if (menuOpen) { menuOpen = false; const m = $("more"); if (m) { m.hidden = true; layout(); } } if (!e) return; if (!e.c) return toast(terrName(e)); S.seen[e.c.id] || (S.seen[e.c.id] = 1, save()); showInfo(e.c, G.state.cam.dist > 2.2); }
 
 const viewFor = c => regionView(S.region === "W" || (Q && Q.wide) ? c.cont : S.region);
+/* ---------- Tour: Durchklick-Einführung ---------- */
+const TOUR = ["W", "EU", "AS", "AF", "NA", "SA", "OC", "end"];
+function startTour(i) {
+  i = i || 0; view = "tour"; Q = null; document.body.classList.remove("inspace"); G.setCities([]); $("search").hidden = true; $("prompt").hidden = true; $("top").hidden = false; $("qtop").hidden = true; renderTop();
+  const k = TOUR[i], sh = $("sheet"), list = k === "W" || k === "end" ? C : C.filter(c => c.cont === k); sh.textContent = ""; paint.clear(); G.setMarks([]);
+  if (k !== "end") for (const c of list) paint.set(c.e.key, "pal");
+  G.setTap(e => { if (e && e.c) { marksFor([[e.c, false], [e.c, true]]); toast(e.c.name, e.c); } });
+  const card = el("div", "tour"), head = el("div", "row"), t = el("div", "grow");
+  if (k === "end") { t.append(el("h2", "", "Jetzt lernen")); head.append(t); }
+  else { t.append(el("h2", "", k === "W" ? "Die Erde" : CONT[k])); const n = el("div", "big"); n.append(el("b", "", String(list.length)), el("span", "", "Länder")); head.append(t, n);
+    if (k === "W") { const n2 = el("div", "big"); n2.append(el("b", "", "6"), el("span", "", "Kontinente")); head.append(n2); } }
+  card.append(head);
+  if (k !== "end") { const fl = el("div", "nbs"); for (const c of list.slice().sort((a, b) => b.e.area - a.e.area).slice(0, 7)) { const b = el("button"); b.append(img(c), el("span", "", c.name)); b.onclick = () => { marksFor([[c, false], [c, true], ...around(c)]); focus(c, 2.6); }; fl.append(b); } card.append(fl); }
+  const nav = el("div", "row"), prev = el("button", "rbtn ghost"), nextB = el("button", "rbtn"), dots = el("div", "tdots grow"), skip = el("button", "rbtn ghost");
+  prev.id = "tprev"; nextB.id = "tnext"; skip.id = "tourskip"; prev.setAttribute("aria-label", "Zurück"); nextB.setAttribute("aria-label", k === "end" ? "Tagesrunde starten" : "Weiter"); skip.setAttribute("aria-label", "Tour beenden");
+  prev.append(svg("back")); nextB.append(svg(k === "end" ? "play" : "next")); skip.append(svg("no")); prev.disabled = i === 0;
+  TOUR.forEach((_, j) => dots.append(el("i", j === i ? "on" : "")));
+  const done = () => { if (!S.tour) { S.tour = 1; save(); } };
+  prev.onclick = () => startTour(i - 1); skip.onclick = () => { done(); renderHome(); };
+  nextB.onclick = () => { if (k === "end") { done(); renderHome(); startSession("mix"); } else startTour(i + 1); };
+  nav.append(prev, dots, skip, nextB); card.append(nav); sh.append(card);
+  G.setStyle(style); layout();
+  if (k === "W" || k === "end") { G.flyTo(G.state.cam.lon, 18, G.distFit()); setTimeout(() => { if (view === "tour") G.state.auto = true; }, 1000); } else regionView(k);
+}
+
+/* ---------- Weltall ---------- */
+let spaceReady = false;
+function enterSpace() {
+  if (!spaceReady) { SP.initSpace(G.getRenderer(), $("gl"), $("marks"), G.getDayTex(), { onPick: renderSpace, onExit: exitSpace }); spaceReady = true; }
+  view = "space"; Q = null; document.body.classList.add("inspace"); G.setTap(null); G.setMarks([]); G.setCities([]); G.hideDots(true); $("search").hidden = true; $("prompt").hidden = true; paint.clear();
+  G.state.alt = SP.frameSpace; SP.enter(); renderSpace(null);
+}
+function exitSpace() { SP.leave(); G.state.alt = null; G.hideDots(false); G.state.cam.dist = G.distFit() * 1.2; renderHome(); G.kick(); }
+function renderSpace(b) {
+  if (view !== "space") return; const sh = $("sheet"); sh.textContent = ""; const card = el("div", "tour");
+  const disc = c => { const d = el("i", "disc"); d.style.background = "#" + c.toString(16).padStart(6, "0"); return d; };
+  if (!b) { const head = el("div", "row"), t = el("div", "grow"); t.append(el("h2", "", "Sonnensystem")); head.append(t); card.append(head);
+    const row = el("div", "nbs"); for (const o of SP.BODIES) { const x = el("button"); x.dataset.b = o.id; x.append(disc(o.col), el("span", "", o.name)); x.onclick = () => SP.select(o.id); row.append(x); } card.append(row); }
+  else { const head = el("div", "row"), t = el("div", "grow"); t.append(el("h2", "", b.name), el("p", "kind", b.kind)); head.append(disc(b.col), t);
+    const cv = el("canvas"), dpr = Math.min(devicePixelRatio || 1, 2); cv.width = 120 * dpr; cv.height = 64 * dpr; cv.style.width = "120px"; cv.style.height = "64px"; const x = cv.getContext("2d"); x.scale(dpr, dpr);
+    const earth = 12756, big = Math.max(b.d, earth), re = Math.max(1.5, 28 * earth / big), rb = Math.max(1.5, 28 * b.d / big);
+    x.fillStyle = "#4f8fe6"; x.beginPath(); x.arc(24, 32, Math.min(re, 22), 0, 7); x.fill(); x.fillStyle = "#" + b.col.toString(16).padStart(6, "0"); x.beginPath(); x.arc(86, 32, rb, 0, 7); x.fill(); cv.title = "Größe im Vergleich zur Erde (links)"; head.append(cv); card.append(head);
+    const facts = el("div", "facts"); const f = (lab, val) => { const d = el("div"); d.append(el("b", "", val), el("span", "", lab)); facts.append(d); };
+    f("Durchmesser", b.d.toLocaleString("de-DE") + " km"); if (b.au) f("Sonnenabstand", String(b.au).replace(".", ",") + " AE"); if (b.per) f("Umlauf", b.per); card.append(facts); }
+  const nav = el("div", "row"), zi = el("button", "rbtn ghost"), zo = el("button", "rbtn ghost"), ov = el("button", "rbtn ghost"), land = el("button", "cta grow");
+  zi.append(svg("plus")); zo.append(svg("minus")); ov.append(svg("planet")); zi.setAttribute("aria-label", "Näher heran"); zo.setAttribute("aria-label", "Weiter weg"); ov.setAttribute("aria-label", "Ganzes Sonnensystem"); ov.id = "spov";
+  zi.onclick = () => SP.zoom(.6); zo.onclick = () => SP.zoom(1.7); ov.onclick = () => SP.overview();
+  land.id = "toearth"; const pl = el("span", "pl"); pl.append(svg("globe")); land.append(pl, el("b", "", "Erde")); land.setAttribute("aria-label", "Zurück zur Erde"); land.onclick = exitSpace;
+  nav.append(zo, zi, ov, land); card.append(nav); sh.append(card); layout();
+}
+
 /* ---------- Runden ---------- */
 let Q = null, autoT = 0;
 function buildSession(mode) {
@@ -155,6 +245,7 @@ function buildSession(mode) {
   return intros.concat(out);
 }
 function startSession(mode) {
+  G.setCities([]); $("search").hidden = true;
   const list = buildSession(mode);
   if (!list.some(q => q.type !== "intro")) { toast("Hier gibt es gerade nichts zu üben"); return; }
   Q = { wide: !!MODES[mode].pool, mode, list, i: -1, right: 0, asked: 0, xp: 0, combo: 0, missed: new Map(), total: list.filter(q => q.type !== "intro").length, done: 0, lvl: level(S.xp).l };
@@ -273,7 +364,8 @@ function finish() {
 }
 $("quit").onclick = () => { clearTimeout(autoT); renderHome(); };
 $("zin").onclick = () => G.zoomBy(.5); $("zout").onclick = () => G.zoomBy(2); $("zfit").onclick = () => regionView(S.region);
-$("hd").onclick = () => { S.hd = !(G.state.tier >= 2); save(); localStorage.removeItem(BOOT); location.reload(); };
+$("find").onclick = openSearch;
+$("cities").onclick = () => { S.cities = !S.cities; save(); $("cities").setAttribute("aria-pressed", S.cities); updateCities(); };
 $("layers").onclick = () => { S.political = !S.political; save(); $("layers").setAttribute("aria-pressed", S.political); G.repaint(); };
 function confetti() {
   if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
@@ -309,7 +401,7 @@ async function applyUpdate() {
 }
 
 /* ---------- Start ---------- */
-const BOOT = "wb-boot";
+const BOOT = "wb-boot"; let gfx = 1;
 async function start() {
   $("load").hidden = false; $("retry").hidden = true;
   const stage = t => { $("loadtxt").textContent = t; };
@@ -332,10 +424,10 @@ async function start() {
     setTimeout(() => { localStorage.removeItem(BOOT); window.__log("ok"); }, 5000);
     try { const U = Updater(); if (U) U.notifyAppReady(); } catch (e) { }
     checkUpdate(false);
-    $("hd").setAttribute("aria-pressed", tier >= 2); $("hd").textContent = tier >= 2 ? "HD" : tier === 1 ? "SD" : "LD";
+    gfx = tier;
   } catch (e) { console.error(e); window.__fail("Der Globus konnte nicht starten: " + (e && e.message || e)); return; }
   window.__started = true;
-  $("load").hidden = true; $("layers").setAttribute("aria-pressed", S.political);
+  $("load").hidden = true; $("layers").setAttribute("aria-pressed", S.political); $("cities").setAttribute("aria-pressed", S.cities); G.state.onSpace = () => { if (view === "home" && !Q) enterSpace(); };
   G.state.cam.lon = 12; G.state.cam.lat = 25; G.state.cam.dist = 6;
   renderHome(); G.state.auto = false;
   new ResizeObserver(() => { G.resize(); layout(); }).observe(document.body);
