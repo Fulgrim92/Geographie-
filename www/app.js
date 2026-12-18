@@ -154,8 +154,10 @@ function renderHome(keepCam) {
   if (update) { ub.textContent = "Update 0." + update.n + " installieren"; ub.classList.add("hot"); ub.onclick = applyUpdate; menu.classList.add("hot"); } else { ub.textContent = "Nach Update suchen"; ub.onclick = () => checkUpdate(true); }
   const hd = el("button", "regbtn"); hd.id = "hd"; hd.textContent = "Bild: " + ["LD", "SD", "HD"][gfx]; hd.setAttribute("aria-label", "Bildqualität umschalten"); hd.onclick = () => { S.hd = !(gfx >= 2); save(); localStorage.removeItem(BOOT); location.reload(); };
   upd.append(el("span", "grow credit", "Version 0." + version), hd, ub);
+  let uerr = null; try { uerr = localStorage.getItem("wb-upderr"); } catch (e) { }
+  if (uerr && update) { const row = el("div", "row upd"), dl = el("button", "regbtn", "APK laden"); dl.id = "apkdl"; dl.onclick = () => { if (update.apk) window.open(update.apk, "_system"); }; row.append(el("span", "grow credit", "Update-Hinweis: " + uerr), dl); modes.after(row); }
   for (const [id, ic, name, fn] of [["tourbtn", "tour", "Tour", () => startTour()], ["spacebtn", "planet", "Weltall", () => enterSpace()]]) { const b = el("button"); b.id = id; b.append(svg(ic), name); b.onclick = fn; modes.append(b); }
-  more.append(chips, modes, upd, el("p", "credit", "Bilder: NASA Blue Marble · Sentinel-2 cloudless von EOX · Grenzen: Natural Earth" + (window.__prevLog ? " · Letzter Abbruch bei: " + window.__prevLog : ""))); sh.append(more);
+  more.append(chips, modes, upd, el("p", "credit", "Bilder: NASA Blue Marble · Sentinel-2 cloudless von EOX · Höhen: Mapzen Terrain Tiles · Grenzen: Natural Earth" + (window.__prevLog ? " · Letzter Abbruch bei: " + window.__prevLog : ""))); sh.append(more);
   G.setStyle(style); layout(); if (!keepCam) regionView(S.region);
 }
 function showInfo(c, move) {
@@ -391,14 +393,19 @@ async function checkUpdate(manual) {
   } catch (e) { if (manual) toast("Keine Verbindung zu GitHub"); }
   if (view === "home" && !Q && $("go")) renderHome(true);
 }
+const lastNum = v => { const m = String(v == null ? "" : v).match(/\d+/g); return m ? +m[m.length - 1] : 0; };
 async function applyUpdate() {
-  if (!update || updBusy) return; updBusy = true; const U = Updater(); let apk = 0;
-  try { apk = +String((await U.current()).native || "").split(".")[1] || 0; } catch (e) { }
-  if (U && update.zip && apk >= update.minapk) {
+  if (!update || updBusy) return; updBusy = true; const U = Updater(); let apk = 0, info = "";
+  // Jede APK mit eingebauter Update-Bibliothek ist mindestens Build 9; lässt sich die Nummer nicht lesen, gilt das als Untergrenze.
+  if (U) { try { const cur = await U.current(); info = JSON.stringify(cur).slice(0, 160); apk = lastNum(cur && cur.native); } catch (e) { info = "current: " + (e && e.message || e); } if (!apk) apk = 9; }
+  let why = !U ? "Update-Bibliothek fehlt in dieser APK" : !update.zip ? "kein Update-Paket im Release" : apk < update.minapk ? "diese Version braucht eine neue APK (Build " + update.minapk + ", installiert " + apk + ")" : "";
+  if (!why) {
     toast("Update 0." + update.n + " wird geladen …");
-    try { const b = await U.download({ url: update.zip, version: "0." + update.n }); await U.set({ id: b.id }); return; } catch (e) { toast("Update im Hintergrund fehlgeschlagen, öffne Download"); }
+    try { const b = await U.download({ url: update.zip, version: "0." + update.n + ".0" }); try { localStorage.removeItem("wb-upderr"); } catch (e) { } await U.set({ id: b.id }); return; }
+    catch (e) { why = "Laden fehlgeschlagen: " + (e && e.message || e); }
   }
-  updBusy = false; if (update.apk) window.open(update.apk, "_system");
+  try { localStorage.setItem("wb-upderr", why + " | " + info); } catch (e) { }
+  updBusy = false; toast("Update in der App nicht möglich"); renderHome(true); const m = $("more"); if (m) { menuOpen = true; m.hidden = false; layout(); }
 }
 
 /* ---------- Start ---------- */

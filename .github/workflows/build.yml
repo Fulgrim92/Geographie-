@@ -29,4 +29,6 @@ jobs:
       - name: Release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release create "v0.${{ github.run_number }}" weltenbummler.apk www.zip --title "Weltenbummler 0.${{ github.run_number }}" --notes "Automatischer Build aus ${{ github.sha }}. Die App holt dieses Update selbst (Menü > Update). minapk=$(cat min-apk.txt)" --latest
+          DEM=$(curl -s -o /tmp/dem.png -D - -m 30 -H "Origin: https://localhost" https://s3.amazonaws.com/elevation-tiles-prod/terrarium/7/66/44.png | tr -d '\r' | grep -i -E "^HTTP|access-control-allow-origin|content-type" | tr '\n' ' ')
+          echo "dem probe: $DEM $(file -b /tmp/dem.png | cut -c1-40)"
+          gh release create "v0.${{ github.run_number }}" weltenbummler.apk www.zip --title "Weltenbummler 0.${{ github.run_number }}" --notes "Automatischer Build aus ${{ github.sha }}. Die App holt dieses Update selbst (Menü > Update). minapk=$(cat min-apk.txt) dem=[$DEM$(file -b /tmp/dem.png | cut -c1-30)]" --latest
