@@ -275,18 +275,22 @@ function confetti() {
 
 /* ---------- Start ---------- */
 async function start() {
-  $("load").hidden = false; $("retry").hidden = true; $("loadtxt").textContent = "Globus wird geladen …";
+  $("load").hidden = false; $("retry").hidden = true;
+  const stage = t => { $("loadtxt").textContent = t; };
   try {
+    stage("Grenzen …");
     const topo = await (await fetch("vendor/countries-50m.json")).json();
     if (!G.ents.length) G.buildWorld(topo);
-    await G.initGlobe($("gl"), $("marks"));
-  } catch (e) { console.error(e); $("loadtxt").textContent = "Der Globus konnte nicht starten: " + (e && e.message || e); $("retry").hidden = false; return; }
+    stage("3D-Ansicht …");
+    await G.initGlobe($("gl"), $("marks"), stage);
+  } catch (e) { console.error(e); window.__fail("Der Globus konnte nicht starten: " + (e && e.message || e)); return; }
+  window.__started = true;
   $("load").hidden = true; $("layers").setAttribute("aria-pressed", S.political);
   G.state.cam.lon = 12; G.state.cam.lat = 25; G.state.cam.dist = 6;
   renderHome(); G.state.auto = false;
   new ResizeObserver(() => { G.resize(); layout(); }).observe(document.body);
   new ResizeObserver(layout).observe($("sheet"));
 }
-$("retry").onclick = start;
+$("retry").onclick = () => location.reload();
 window.__geo = { get S() { return S; }, get Q() { return Q; }, C, byId, G, tap: id => { const e = byId[id].e; return G.project(e.lon, e.lat); } };
 start();

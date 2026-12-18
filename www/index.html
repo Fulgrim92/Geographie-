@@ -100,7 +100,7 @@ svg.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;strok
     <button id="zfit" class="glass" aria-label="Ganze Region zeigen"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></button>
   </div>
   <div id="toast" class="glass" role="status"></div>
-  <div id="load"><div><div id="loadtxt">Globus wird geladen …</div><button id="retry" hidden>Erneut versuchen</button></div></div>
+  <div id="load"><div><div id="loadtxt">Start …</div><button id="retry" hidden>Erneut versuchen</button></div></div>
 </div>
 
 <style>
@@ -173,6 +173,14 @@ svg.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;strok
 <section id="sheet" class="glass"></section>
 </div>
 <canvas id="fx"></canvas>
+<script>
+// Zeigt Startfehler an, statt endlos "wird geladen" stehen zu lassen.
+window.__fail = function (msg) { var t = document.getElementById("loadtxt"), l = document.getElementById("load"); if (!t || window.__started) return; l.hidden = false; var m = /Chrome\/(\d+)/.exec(navigator.userAgent);
+  t.textContent = msg + (m ? " (WebView " + m[1] + ")" : ""); document.getElementById("retry").hidden = false; };
+window.addEventListener("error", function (e) { window.__fail("Fehler beim Start: " + (e.message || (e.target && (e.target.src || e.target.href)) || "unbekannt")); }, true);
+window.addEventListener("unhandledrejection", function (e) { window.__fail("Fehler beim Start: " + (e.reason && e.reason.message || e.reason)); });
+setTimeout(function () { if (!window.__started) window.__fail("Der Start dauert ungewöhnlich lange. Stand: " + document.getElementById("loadtxt").textContent); }, 25000);
+</script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

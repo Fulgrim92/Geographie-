@@ -95,7 +95,7 @@ function sphere(seg) {
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
 }
-export async function initGlobe(canvas, marksLayer) {
+export async function initGlobe(canvas, marksLayer, onStage) {
   cvEl = canvas; marksEl = marksLayer;
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setClearColor(0x04070d, 1);
@@ -107,9 +107,14 @@ export async function initGlobe(canvas, marksLayer) {
   overlayCv = document.createElement("canvas"); overlayCv.width = TW; overlayCv.height = TW / 2; overlayCtx = overlayCv.getContext("2d");
   overlayTex = new THREE.CanvasTexture(overlayCv); overlayTex.anisotropy = renderer.capabilities.getMaxAnisotropy(); overlayTex.generateMipmaps = true; overlayTex.minFilter = THREE.LinearMipmapLinearFilter;
   hitCtx = document.createElement("canvas").getContext("2d");
-  const load = (src, fallback) => new Promise(res => new THREE.TextureLoader().load(src, t => { t.anisotropy = renderer.capabilities.getMaxAnisotropy(); res(t); }, undefined, () => { const d = new THREE.DataTexture(new Uint8Array(fallback), 1, 1); d.needsUpdate = true; res(d); }));
-  const [day, night, water] = await Promise.all([load("vendor/earth-blue-marble.jpg", [20, 60, 110, 255]), load("vendor/earth-night.jpg", [0, 0, 0, 255]), load("vendor/earth-water.png", [0, 0, 0, 255])]);
-  uni = { dayMap: { value: day }, nightMap: { value: night }, waterMap: { value: water }, overlayMap: { value: overlayTex }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, camDir: { value: new THREE.Vector3(0, 0, 1) }, tint: { value: 1 } };
+  const px1 = rgba => { const d = new THREE.DataTexture(new Uint8Array(rgba), 1, 1); d.needsUpdate = true; return d; };
+  const load = (src, ms) => new Promise(res => { let done = false; const fin = t => { if (!done) { done = true; res(t); } };
+    new THREE.TextureLoader().load(src, t => { t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (done) { late(src, t); } else fin(t); }, undefined, () => fin(null)); if (ms) setTimeout(() => fin(null), ms); });
+  const late = (src, t) => { if (src.includes("blue-marble")) uni.dayMap.value = t; need = true; };
+  if (onStage) onStage("Satellitenbild …");
+  const day = await load("vendor/earth-blue-marble.jpg", 12000);
+  uni = { dayMap: { value: day || px1([20, 60, 110, 255]) }, nightMap: { value: px1([0, 0, 0, 255]) }, waterMap: { value: px1([0, 0, 0, 255]) }, overlayMap: { value: overlayTex }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, camDir: { value: new THREE.Vector3(0, 0, 1) }, tint: { value: 1 } };
+  load("vendor/earth-night.jpg").then(t => { if (t) { uni.nightMap.value = t; need = true; } }); load("vendor/earth-water.png").then(t => { if (t) { uni.waterMap.value = t; need = true; } });
   earth = new THREE.Mesh(sphere(72), new THREE.ShaderMaterial({ uniforms: uni, vertexShader: EARTH_VS, fragmentShader: EARTH_FS }));
   scene.add(earth);
   atmo = new THREE.Mesh(sphere(32), new THREE.ShaderMaterial({ vertexShader: ATMO_VS, fragmentShader: ATMO_FS, side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
