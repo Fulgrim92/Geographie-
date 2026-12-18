@@ -102,9 +102,9 @@ const ATMO_FS = `varying vec3 vNv; void main(){ float i=pow(clamp(0.72-dot(vNv,v
 
 let heights = null;
 function loadHeights() { const im = new Image(); im.onload = () => { try { const c = document.createElement("canvas"); c.width = 1024; c.height = 512; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0, 1024, 512); const d = x.getImageData(0, 0, 1024, 512).data, h = new Uint8Array(1024 * 512); for (let i = 0; i < h.length; i++) h[i] = d[i * 4]; heights = h;
-    const t = new THREE.Texture(im); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; uni.heightMap.value = t; setRelief(state.reliefOn); if (patch) { patch.id = ""; schedulePatch(); } } catch (e) { } }; im.src = "vendor/earth-topology.png"; }
+    const t = new THREE.Texture(im); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; uni.heightMap.value = t; setRelief(state.reliefOn); if (patch) { patch.stale = true; schedulePatch(); } } catch (e) { } }; im.src = "vendor/earth-topology.png"; }
 const heightAt = (lon, lat) => { if (!heights) return 0; const x = Math.min(1023, Math.max(0, Math.floor(((lon + 540) % 360) / 360 * 1024))), y = Math.min(511, Math.max(0, Math.floor((90 - lat) / 180 * 512))); return heights[y * 1024 + x] / 255; };
-export function setRelief(on) { state.reliefOn = !!on; if (uni) uni.relief.value = on && heights ? 1 : 0; if (patch) { patch.id = ""; schedulePatch(); } need = true; }
+export function setRelief(on) { state.reliefOn = !!on; if (uni) uni.relief.value = on && heights ? 1 : 0; if (patch) { patch.stale = true; schedulePatch(); } need = true; }
 export function setTilt(on) { state.tiltOn = !!on; need = true; }
 function sphere(seg) {
   const pos = [], uv = [], idx = [], nx = seg * 2, ny = seg;
@@ -199,76 +199,93 @@ function doRepaint() {
   overlayCtx.setTransform(1, 0, 0, 1, 0, 0); overlayCtx.clearRect(0, 0, overlayCv.width, H); overlayCtx.setTransform(H, 0, 0, H, 0, 0);
   paintLayer(overlayCtx, "pe", H, 1, false); overlayTex.needsUpdate = true;
   for (const d of dots) { const st = styleFn(d.c.e); d.el.style.background = st ? st.solid || st.fill : ""; d.el.classList.toggle("hot", !!(st && st.hot)); }
-  if (patch) composePatch();
+  if (patch) composePatch(patch);
 }
 export function setStyle(fn) { styleFn = fn; repaint(); }
 
 /* ---------- Detail beim Hineinzoomen: scharfe Grenzen und Sentinel-2-Kacheln ---------- */
 function schedulePatch() { if (state.noPatch) return; clearTimeout(patchTimer); patchTimer = setTimeout(updatePatch, 260); }
+// Die Detailfläche wird im Hintergrund vollständig vorbereitet (Bild, Kacheln, Höhen) und erst dann gegen die alte getauscht.
+let pending = null; const EXAG = 4, demCache = new Map();
+const dropPatch = p => { if (!p) return; scene.remove(p.mesh); p.tex.dispose(); p.mesh.geometry.dispose(); p.dead = true; };
 function updatePatch() {
-  if (cam.dist > 2.05) { if (patch) { scene.remove(patch.mesh); patch.tex.dispose(); patch.mesh.geometry.dispose(); patch = null; uni.tint.value = 1; need = true; } return; }
+  if (cam.dist > (patch ? 2.25 : 1.95)) { if (patch || pending) { dropPatch(patch); patch = null; if (pending) pending.dead = true; pending = null; need = true; } return; }
   const half = Math.min(60, ((cam.dist - 1) * Math.max(vw, vh) / 2 / focal() / D2R * 1.25 + .2) * (1 + 1.3 * cam.tilt));
   const lat0 = Math.max(-84, cam.lat - half), lat1 = Math.min(84, cam.lat + half), hl = Math.min(170, half / Math.max(.2, Math.cos(cam.lat * D2R)));
   const xa = mx(cam.lon - hl), xb = mx(cam.lon + hl), ya = my(lat1), yb = my(lat0);
-  let z = Math.floor(Math.log2((state.tier >= 2 ? 7 : 4.5) / Math.max(xb - xa, yb - ya))); z = Math.max(2, Math.min(13, z)); const n = 2 ** z;
+  const zf = Math.log2((state.tier >= 2 ? 7 : 4.5) / Math.max(xb - xa, yb - ya)), cur = pending || patch;
+  // Zoomstufe erst wechseln, wenn sie deutlich nicht mehr passt, sonst springt die Ansicht an der Grenze hin und her
+  let z = cur && zf > cur.z - .45 && zf < cur.z + 1.2 ? cur.z : Math.floor(zf); z = Math.max(2, Math.min(13, z)); const n = 2 ** z;
+  // die alte Fläche behalten, solange sie den sichtbaren Ausschnitt noch abdeckt
+  if (cur && cur.z === z) { const m = .12 * (xb - xa), cx0 = cur.tx0 / n, cx1 = (cur.tx0 + cur.nx) / n, cy0 = cur.ty0 / n, cy1 = (cur.ty0 + cur.ny) / n; if (xa + m >= cx0 && xb - m <= cx1 && ya + m >= cy0 && yb - m <= cy1 && !cur.stale) return; }
   const tx0 = Math.floor(xa * n), tx1 = Math.floor(xb * n), ty0 = Math.max(0, Math.floor(ya * n)), ty1 = Math.min(n - 1, Math.floor(yb * n));
   const nx = tx1 - tx0 + 1, ny = ty1 - ty0 + 1; if (nx < 1 || ny < 1 || nx > 9 || ny > 9) return;
-  const id = z + "/" + tx0 + "/" + ty0 + "/" + nx + "/" + ny; if (patch && patch.id === id) return;
+  const id = z + "/" + tx0 + "/" + ty0 + "/" + nx + "/" + ny; if (cur && cur.id === id && !cur.stale) return;
   const gen = ++patchGen, cv = document.createElement("canvas"), tl = document.createElement("canvas"); cv.width = tl.width = nx * 256; cv.height = tl.height = ny * 256;
   const rel = state.reliefOn && heights, N = rel ? 128 : 40, pos = [], uv = [], idx = [], nor = [], guv = [];
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const lon = ((tx0 + nx * i / N) / n) * 360 - 180, lat = invMy((ty0 + ny * j / N) / n), edge = Math.min(1, Math.min(i, N - i, j, N - j) / 6);
-    const v = xyz(lon, lat, 1.0006 + (rel ? heightAt(lon, lat) * .017 * edge : 0)), u = xyz(lon, lat); pos.push(v.x, v.y, v.z); nor.push(u.x, u.y, u.z); uv.push(i / N, 1 - j / N); guv.push((lon + 180) / 360, (lat + 90) / 180); }
+    const v = xyz(lon, lat, 1.0006 + (rel ? heightAt(lon, lat) * 8000 / 6371000 * EXAG * edge : 0)), u = xyz(lon, lat); pos.push(v.x, v.y, v.z); nor.push(u.x, u.y, u.z); uv.push(i / N, 1 - j / N); guv.push((lon + 180) / 360, (lat + 90) / 180); }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("guv", new THREE.Float32BufferAttribute(guv, 2)); g.setIndex(idx);
   const tex = new THREE.CanvasTexture(cv); tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, heightMap: uni.heightMap, relief: { value: uni.relief.value }, hillDir: uni.hillDir }, vertexShader: PATCH_VS, fragmentShader: PATCH_FS, transparent: true }));
-  if (patch) { scene.remove(patch.mesh); patch.tex.dispose(); patch.mesh.geometry.dispose(); }
-  patch = { id, gen, cv, tl, tex, mesh, z, n, tx0, ty0, nx, ny, loaded: 0 }; patch.N = N; baseInto(patch); scene.add(mesh); composePatch(); if (rel && state.tiles) loadDem(patch);
+  const np = { id, gen, cv, tl, tex, mesh, z, n, tx0, ty0, nx, ny, N, loaded: 0, left: 0, demDone: !(rel && state.tiles), live: false };
+  if (pending) pending.dead = true; pending = np; baseInto(np);
+  const swap = () => { if (np.dead || np.live || pending !== np) return; if (np.left > 0 && !np.timeUp) return; if (!np.demDone && !np.demTimeUp) return;
+    np.live = true; pending = null; dropPatch(patch); patch = np; scene.add(np.mesh); composePatch(np); };
+  np.swap = swap;
   if (state.tiles) for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
-    const k = z + "/" + (((x % n) + n) % n) + "/" + y, put = im => { if (!patch || patch.gen !== gen) return; patch.tl.getContext("2d", { willReadFrequently: true }).drawImage(im, (x - tx0) * 256, (y - ty0) * 256, 256, 256); patch.loaded++; composePatch(); };
-    const c = tileCache.get(k); if (c) { if (c.complete && c.naturalWidth) put(c); else c.addEventListener("load", () => put(c)); continue; }
-    const im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async"; im.onload = () => put(im); im.onerror = () => tileCache.delete(k); im.src = TILE(z, ((x % n) + n) % n, y);
+    np.left++; const k = z + "/" + (((x % n) + n) % n) + "/" + y; let settled = false;
+    const fin = im => { if (settled) return; settled = true; np.left--; if (np.dead) return; if (im) { np.tl.getContext("2d", { willReadFrequently: true }).drawImage(im, (x - tx0) * 256, (y - ty0) * 256, 256, 256); np.loaded++; } if (np.live) { if (im) composePatch(np); } else swap(); };
+    const c = tileCache.get(k); if (c) { if (c.complete) fin(c.naturalWidth ? c : null); else { c.addEventListener("load", () => fin(c)); c.addEventListener("error", () => fin(null)); } continue; }
+    const im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async"; im.onload = () => fin(im); im.onerror = () => { tileCache.delete(k); fin(null); }; im.src = TILE(z, ((x % n) + n) % n, y);
     tileCache.set(k, im); if (tileCache.size > 220) tileCache.delete(tileCache.keys().next().value);
   }
+  setTimeout(() => { np.timeUp = true; swap(); }, state.tiles ? 1400 : 0); setTimeout(() => { np.demTimeUp = true; swap(); }, 2600);
+  if (!np.demDone) loadDem(np);
+  swap();
 }
 // Echtes Gelände: Höhenkacheln (Terrarium-Format) verformen die Detailfläche und liefern die Schattierung
 function loadDem(p) {
   const zt = Math.max(0, p.z - 2), f = 2 ** (p.z - zt), nt = 2 ** zt, X0 = Math.floor(p.tx0 / f), X1 = Math.floor((p.tx0 + p.nx - 1) / f), Y0 = Math.floor(p.ty0 / f), Y1 = Math.floor((p.ty0 + p.ny - 1) / f), w = (X1 - X0 + 1), h = (Y1 - Y0 + 1);
-  if (w > 4 || h > 4) return; const cv = document.createElement("canvas"); cv.width = w * 256; cv.height = h * 256; const cx = cv.getContext("2d", { willReadFrequently: true }); let left = w * h, okN = 0;
-  const done = () => { if (--left > 0 || !patch || patch.gen !== p.gen || !okN) return; try { applyDem(p, cx, cv.width, cv.height, zt, f, X0, Y0); } catch (e) { } };
-  for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => { cx.drawImage(im, (x - X0) * 256, (y - Y0) * 256); okN++; done(); }; im.onerror = done; im.src = DEM(zt, ((x % nt) + nt) % nt, y); }
+  const end = () => { p.demDone = true; if (!p.live && p.swap) p.swap(); };
+  if (w > 4 || h > 4) return end(); const cv = document.createElement("canvas"); cv.width = w * 256; cv.height = h * 256; const cx = cv.getContext("2d", { willReadFrequently: true }); let left = w * h, okN = 0;
+  const done = () => { if (--left > 0) return; if (p.dead) return; if (okN) { try { applyDem(p, cx, cv.width, cv.height, zt, f, X0, Y0); } catch (e) { } } end(); };
+  for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) { const k = zt + "/" + (((x % nt) + nt) % nt) + "/" + y; let settled = false;
+    const fin = im => { if (settled) return; settled = true; if (im) { cx.drawImage(im, (x - X0) * 256, (y - Y0) * 256); okN++; } done(); };
+    const c = demCache.get(k); if (c) { if (c.complete) fin(c.naturalWidth ? c : null); else { c.addEventListener("load", () => fin(c)); c.addEventListener("error", () => fin(null)); } continue; }
+    const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => fin(im); im.onerror = () => { demCache.delete(k); fin(null); }; im.src = DEM(zt, ((x % nt) + nt) % nt, y); demCache.set(k, im); if (demCache.size > 60) demCache.delete(demCache.keys().next().value); }
 }
 function applyDem(p, cx, W, H, zt, f, X0, Y0) {
   const d = cx.getImageData(0, 0, W, H).data, hm = new Float32Array(W * H); let any = false;
   for (let i = 0; i < W * H; i++) { const a = d[i * 4 + 3]; const v = a ? d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768 : 0; hm[i] = v > 0 ? v : 0; if (v > 1) any = true; }
   if (!any) return;
   const at = (px, py) => { const x = Math.min(W - 1.001, Math.max(0, px)), y = Math.min(H - 1.001, Math.max(0, py)), x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, i = y0 * W + x0; return (hm[i] * (1 - fx) + hm[i + 1] * fx) * (1 - fy) + (hm[i + W] * (1 - fx) + hm[i + W + 1] * fx) * fy; };
-  // Höhen überzeichnen, je näher desto weniger
-  const exag = p.z >= 9 ? 3.500 : p.z >= 7 ? 5 : 8, N = p.N, pos = p.mesh.geometry.attributes.position, nrm = p.mesh.geometry.attributes.normal;
-  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const k = j * (N + 1) + i, px = ((p.tx0 + p.nx * i / N) / f - X0) * 256, py = ((p.ty0 + p.ny * j / N) / f - Y0) * 256, edge = Math.min(1, Math.min(i, N - i, j, N - j) / 6), r = 1.0006 + at(px, py) / 6371000 * exag * edge;
+  const N = p.N, pos = p.mesh.geometry.attributes.position, nrm = p.mesh.geometry.attributes.normal;
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const k = j * (N + 1) + i, px = ((p.tx0 + p.nx * i / N) / f - X0) * 256, py = ((p.ty0 + p.ny * j / N) / f - Y0) * 256, edge = Math.min(1, Math.min(i, N - i, j, N - j) / 6), r = 1.0006 + at(px, py) / 6371000 * EXAG * edge;
     pos.setXYZ(k, nrm.getX(k) * r, nrm.getY(k) * r, nrm.getZ(k) * r); }
   pos.needsUpdate = true; p.mesh.geometry.computeBoundingSphere();
   // Schummerung: Licht aus Nordwest, als Graubild für die Überlagerung
   const sh = document.createElement("canvas"); sh.width = W; sh.height = H; const sx = sh.getContext("2d", { willReadFrequently: true }), im = sx.createImageData(W, H), o = im.data, nt = 2 ** zt;
-  for (let y = 0; y < H; y++) { const lat = invMy((Y0 + y / 256) / nt), cell = 40075016 * Math.cos(lat * D2R) / (nt * 256), kz = exag * .9 / (2 * cell);
+  for (let y = 0; y < H; y++) { const lat = invMy((Y0 + y / 256) / nt), cell = 40075016 * Math.cos(lat * D2R) / (nt * 256), kz = EXAG * 1.2 / (2 * cell);
     for (let x = 0; x < W; x++) { const i = y * W + x, l = hm[i - (x > 0 ? 1 : 0)], r = hm[i + (x < W - 1 ? 1 : 0)], u = hm[i - (y > 0 ? W : 0)], dn = hm[i + (y < H - 1 ? W : 0)], gx = (r - l) * kz, gy = (dn - u) * kz;
       const inv = 1 / Math.sqrt(gx * gx + gy * gy + 1), lum = (.5 * gx + .5 * gy + .707) * inv, v = Math.max(40, Math.min(235, 128 + (lum - .707) * 300)); o[i * 4] = o[i * 4 + 1] = o[i * 4 + 2] = v; o[i * 4 + 3] = 255; } }
   sx.putImageData(im, 0, 0);
-  p.dem = { shade: sh, sx: (p.tx0 / f - X0) * 256, sy: (p.ty0 / f - Y0) * 256, sw: p.nx / f * 256, sh: p.ny / f * 256 }; p.mesh.material.uniforms.relief.value = 0; composePatch();
+  p.dem = { shade: sh, sx: (p.tx0 / f - X0) * 256, sy: (p.ty0 / f - Y0) * 256, sw: p.nx / f * 256, sh: p.ny / f * 256 }; p.mesh.material.uniforms.relief.value = 0; if (p.live) composePatch(p);
 }
 // Grundbild in die Detailfläche übertragen, damit sie auch ohne Internet vollständig ist
 function baseInto(p) { const im = uni.dayMap.value.image; if (!im || !im.naturalWidth) return; const x = p.tl.getContext("2d", { willReadFrequently: true }), W = p.tl.width, H = p.tl.height, n = p.n, iw = im.naturalWidth, ih = im.naturalHeight, u0 = p.tx0 / n, u1 = (p.tx0 + p.nx) / n;
   x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
   for (let y = 0; y < H; y += 8) { const s0 = (90 - invMy((p.ty0 + y / 256) / n)) / 180 * ih, s1 = (90 - invMy((p.ty0 + (y + 8) / 256) / n)) / 180 * ih; let a = u0;
     while (a < u1 - 1e-9) { const k = Math.floor(a + 1e-9), b = Math.min(u1, k + 1); x.drawImage(im, (a - k) * iw, s0, Math.max(.01, (b - a) * iw), Math.max(.01, s1 - s0), (a - u0) / (u1 - u0) * W, y, (b - a) / (u1 - u0) * W + .5, 8.500); a = b; } } }
-function composePatch() {
-  const p = patch, ctx = p.cv.getContext("2d", { willReadFrequently: true }), s = 256 * p.n;
+function composePatch(p) {
+  if (!p || p.dead) return; const ctx = p.cv.getContext("2d", { willReadFrequently: true }), s = 256 * p.n;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, p.cv.width, p.cv.height); ctx.drawImage(p.tl, 0, 0);
   if (p.dem) { ctx.globalCompositeOperation = "overlay"; ctx.drawImage(p.dem.shade, p.dem.sx, p.dem.sy, p.dem.sw, p.dem.sh, 0, 0, p.cv.width, p.cv.height); ctx.globalCompositeOperation = "source-over"; }
   for (const off of [0, -1, 1]) { const ox = (off * p.n - p.tx0) * 256; if (ox > p.cv.width || ox + s < 0) continue; ctx.setTransform(s, 0, 0, s, ox, -p.ty0 * 256); paintLayer(ctx, "pm", s, 1.25, false); }
-  p.tex.needsUpdate = true; uni.tint.value = 0; need = true;
+  p.tex.needsUpdate = true; need = true;
 }
-export const patchInfo = () => patch ? { id: patch.id, loaded: patch.loaded, tiles: patch.nx * patch.ny, dem: !!patch.dem, z: patch.z } : null;
+export const patchInfo = () => patch ? { pending: !!pending, id: patch.id, loaded: patch.loaded, tiles: patch.nx * patch.ny, dem: !!patch.dem, z: patch.z } : null;
 
 /* ---------- Marken (Hauptstadt-Sterne, Namen) ---------- */
 let cityMarks = [];
