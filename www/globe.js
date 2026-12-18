@@ -126,7 +126,7 @@ export async function initGlobe(canvas, marksLayer, onStage, tier = 1) {
 }
 export function resize() {
   const r = cvEl.getBoundingClientRect(); if (!r.width) return;
-  vw = r.width; vh = r.height; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, state.tier >= 2 ? 2 : state.tier === 1 ? 1.5 : 1)); renderer.setSize(vw, vh, false); need = true;
+  vw = r.width; vh = r.height; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, state.tier >= 1 ? 2 : 1.25)); renderer.setSize(vw, vh, false); need = true;
 }
 /* freie Fläche zwischen Kopfzeile und Bedienfeld: dorthin wird der Globus geschoben */
 export function setFree(top, bottom) { cam.freeH = Math.max(120, bottom - top); cam.freeW = vw; cam.shiftTarget = vh / 2 - (top + bottom) / 2; need = true; }
