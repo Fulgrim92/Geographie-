@@ -61,7 +61,7 @@ export function buildWorld(t) {
 /* ---------- Szene ---------- */
 let renderer, scene, camera, earth, atmo, uni, overlayCv, overlayCtx, overlayTex, hitCtx, cvEl, marksEl;
 let vw = 300, vh = 300, need = true, styleFn = () => null, onTap = null, onMove = null;
-const cam = { lon: 12, lat: 30, dist: 3.2, shiftY: 0, freeH: 300, freeW: 300 };
+const cam = { tilt: 0, lon: 12, lat: 30, dist: 3.2, shiftY: 0, freeH: 300, freeW: 300 };
 const FOV = 34;
 const focal = () => (vh / 2) / Math.tan(FOV * D2R / 2);
 export const distFit = () => { const R = .46 * Math.min(cam.freeW, cam.freeH); const a = Math.atan(R / focal()); return Math.max(1.6, 1 / Math.sin(a)); };
@@ -72,14 +72,23 @@ export const state = { hold: true, cam, get auto() { return auto; }, set auto(v)
 let auto = false, marks = [], dots = [], patch = null, patchGen = 0, patchTimer = 0, lastMove = 0;
 const tileCache = new Map();
 
+const HILL = `uniform sampler2D heightMap; uniform float relief; uniform vec3 hillDir;
+float hill(vec2 uv, vec3 n){ if(relief<0.01) return 1.0; vec2 d=vec2(1.0/2048.0,1.0/1024.0);
+  float hl=texture2D(heightMap,uv-vec2(d.x,0.0)).r, hr=texture2D(heightMap,uv+vec2(d.x,0.0)).r, hd=texture2D(heightMap,uv-vec2(0.0,d.y)).r, hu=texture2D(heightMap,uv+vec2(0.0,d.y)).r;
+  vec3 e=normalize(cross(vec3(0.0,1.0,0.0),n)); vec3 no=cross(n,e);
+  vec3 pn=normalize(n-(e*(hr-hl)+no*(hu-hd))*7.0*relief);
+  return clamp(1.0+(dot(pn,hillDir)-dot(n,hillDir))*1.7,0.45,1.55); }
+`;
+const PATCH_VS = `attribute vec2 guv; varying vec2 vUv; varying vec2 vG; varying vec3 vN; void main(){ vUv=uv; vG=guv; vN=normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
+const PATCH_FS = HILL + `uniform sampler2D map; varying vec2 vUv; varying vec2 vG; varying vec3 vN; void main(){ vec4 c=texture2D(map,vUv); gl_FragColor=vec4(c.rgb*hill(vG,normalize(vN)),c.a); }`;
 const EARTH_VS = `varying vec2 vUv; varying vec3 vN; varying vec3 vNv;
 void main(){ vUv=uv; vN=normalize(position); vNv=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
-const EARTH_FS = `uniform sampler2D dayMap; uniform sampler2D nightMap; uniform sampler2D waterMap; uniform sampler2D overlayMap; uniform vec3 sunDir; uniform vec3 camDir; uniform float tint;
+const EARTH_FS = HILL + `uniform sampler2D dayMap; uniform sampler2D nightMap; uniform sampler2D waterMap; uniform sampler2D overlayMap; uniform vec3 sunDir; uniform vec3 camDir; uniform float tint;
 varying vec2 vUv; varying vec3 vN; varying vec3 vNv;
 void main(){
   vec3 day=texture2D(dayMap,vUv).rgb; vec3 night=texture2D(nightMap,vUv).rgb; float water=texture2D(waterMap,vUv).r; vec4 ov=texture2D(overlayMap,vUv);
   float nd=dot(vN,sunDir); float lit=smoothstep(-0.18,0.22,nd);
-  day=pow(day,vec3(0.92))*1.08;
+  day=pow(day,vec3(0.92))*1.08*hill(vUv,vN);
   vec3 h=normalize(sunDir+camDir); float spec=pow(max(dot(vN,h),0.0),70.0)*water*0.55;
   vec3 col=mix(night*vec3(1.25,1.05,0.75)+day*0.05, day*(0.72+0.36*max(nd,0.0))+spec, lit);
   col=mix(col, ov.rgb*(0.45+0.6*lit), ov.a*tint);
@@ -90,6 +99,12 @@ void main(){
 const ATMO_VS = `varying vec3 vNv; void main(){ vNv=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
 const ATMO_FS = `varying vec3 vNv; void main(){ float i=pow(clamp(0.72-dot(vNv,vec3(0.0,0.0,1.0)),0.0,1.0),2.6); gl_FragColor=vec4(0.32,0.60,1.0,1.0)*i*1.5; }`;
 
+let heights = null;
+function loadHeights() { const im = new Image(); im.onload = () => { try { const c = document.createElement("canvas"); c.width = 1024; c.height = 512; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0, 1024, 512); const d = x.getImageData(0, 0, 1024, 512).data, h = new Uint8Array(1024 * 512); for (let i = 0; i < h.length; i++) h[i] = d[i * 4]; heights = h;
+    const t = new THREE.Texture(im); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; uni.heightMap.value = t; setRelief(state.reliefOn); if (patch) { patch.id = ""; schedulePatch(); } } catch (e) { } }; im.src = "vendor/earth-topology.png"; }
+const heightAt = (lon, lat) => { if (!heights) return 0; const x = Math.min(1023, Math.max(0, Math.floor(((lon + 540) % 360) / 360 * 1024))), y = Math.min(511, Math.max(0, Math.floor((90 - lat) / 180 * 512))); return heights[y * 1024 + x] / 255; };
+export function setRelief(on) { state.reliefOn = !!on; if (uni) uni.relief.value = on && heights ? 1 : 0; if (patch) { patch.id = ""; schedulePatch(); } need = true; }
+export function setTilt(on) { state.tiltOn = !!on; need = true; }
 function sphere(seg) {
   const pos = [], uv = [], idx = [], nx = seg * 2, ny = seg;
   for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const lon = -180 + 360 * i / nx, lat = 90 - 180 * j / ny, v = xyz(lon, lat); pos.push(v.x, v.y, v.z); uv.push(i / nx, 1 - j / ny); }
@@ -114,7 +129,8 @@ export async function initGlobe(canvas, marksLayer, onStage, tier = 1) {
   const late = (src, t) => { if (src.includes("earth-")) uni.dayMap.value = t; need = true; };
   if (onStage) onStage("Satellitenbild …");
   const day = await load("vendor/" + ["earth-1k.jpg", "earth-2k.jpg", "earth-blue-marble.jpg"][tier], 12000);
-  log("bild"); uni = { dayMap: { value: day || px1([20, 60, 110, 255]) }, nightMap: { value: px1([0, 0, 0, 255]) }, waterMap: { value: px1([0, 0, 0, 255]) }, overlayMap: { value: overlayTex }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, camDir: { value: new THREE.Vector3(0, 0, 1) }, tint: { value: 1 } };
+  log("bild"); uni = { dayMap: { value: day || px1([20, 60, 110, 255]) }, nightMap: { value: px1([0, 0, 0, 255]) }, waterMap: { value: px1([0, 0, 0, 255]) }, overlayMap: { value: overlayTex }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, camDir: { value: new THREE.Vector3(0, 0, 1) }, tint: { value: 1 }, heightMap: { value: px1([0, 0, 0, 255]) }, relief: { value: 0 }, hillDir: { value: new THREE.Vector3(0, 0, 1) } };
+  if (tier >= 1) setTimeout(loadHeights, 900);
   if (tier >= 1) setTimeout(() => load(tier >= 2 ? "vendor/earth-night.jpg" : "vendor/night-2k.jpg").then(t => { if (t) { uni.nightMap.value = t; need = true; } }), 1500);
   if (tier >= 2) setTimeout(() => load("vendor/earth-water.png").then(t => { if (t) { uni.waterMap.value = t; need = true; } }), 2500);
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); if (state.onLost) state.onLost(); });
@@ -133,15 +149,18 @@ export function resize() {
 export function setFree(top, bottom) { cam.freeH = Math.max(120, bottom - top); cam.freeW = vw; cam.shiftTarget = vh / 2 - (top + bottom) / 2; need = true; }
 function applyCamera() {
   cam.lat = Math.max(-80, Math.min(80, cam.lat)); cam.dist = Math.max(DMIN, Math.min(distFit() * 1.25, cam.dist));
-  const p = xyz(cam.lon, cam.lat, cam.dist); camera.position.copy(p); camera.up.set(0, 1, 0); camera.lookAt(0, 0, 0);
+  const n = xyz(cam.lon, cam.lat), p = n.clone().multiplyScalar(cam.dist);
+  if (cam.tilt > .002) { const nt = new THREE.Vector3(0, 1, 0).addScaledVector(n, -n.y).normalize(), d = n.clone().multiplyScalar(Math.cos(cam.tilt)).addScaledVector(nt, -Math.sin(cam.tilt));
+    camera.position.copy(n).addScaledVector(d, cam.dist - 1); camera.up.set(0, 1, 0); camera.lookAt(n); }
+  else { camera.position.copy(p); camera.up.set(0, 1, 0); camera.lookAt(0, 0, 0); }
   camera.aspect = vw / vh; camera.near = Math.max(.0015, (cam.dist - 1) * .2); camera.far = cam.dist + 40;
   if (Math.abs(cam.shiftY) > .5) camera.setViewOffset(vw, vh, 0, cam.shiftY, vw, vh); else camera.clearViewOffset();
   camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   const cd = p.clone().normalize(), right = new THREE.Vector3(0, 1, 0).cross(cd).normalize(), up = cd.clone().cross(right);
-  uni.camDir.value.copy(cd); uni.sunDir.value.copy(cd).addScaledVector(right, .75).addScaledVector(up, .3).normalize();
+  uni.camDir.value.copy(cd); uni.sunDir.value.copy(cd).addScaledVector(right, .75).addScaledVector(up, .3).normalize(); uni.hillDir.value.copy(cd).multiplyScalar(.55).addScaledVector(right, -.6).addScaledVector(up, .55).normalize();
 }
 export function project(lon, lat) {
-  const v = xyz(lon, lat), cd = uni.camDir.value; if (v.dot(cd) < 1 / cam.dist + .02) return null;
+  const v = xyz(lon, lat); if (v.dot(camera.position) < 1.0 + .02 * cam.dist) return null;
   v.project(camera); return [(v.x + 1) / 2 * vw, (1 - v.y) / 2 * vh];
 }
 export function unproject(sx, sy) {
@@ -187,7 +206,7 @@ export function setStyle(fn) { styleFn = fn; repaint(); }
 function schedulePatch() { if (state.noPatch) return; clearTimeout(patchTimer); patchTimer = setTimeout(updatePatch, 260); }
 function updatePatch() {
   if (cam.dist > 2.05) { if (patch) { scene.remove(patch.mesh); patch.tex.dispose(); patch.mesh.geometry.dispose(); patch = null; uni.tint.value = 1; need = true; } return; }
-  const half = Math.min(60, (cam.dist - 1) * Math.max(vw, vh) / 2 / focal() / D2R * 1.25 + .2);
+  const half = Math.min(60, ((cam.dist - 1) * Math.max(vw, vh) / 2 / focal() / D2R * 1.25 + .2) * (1 + 1.3 * cam.tilt));
   const lat0 = Math.max(-84, cam.lat - half), lat1 = Math.min(84, cam.lat + half), hl = Math.min(170, half / Math.max(.2, Math.cos(cam.lat * D2R)));
   const xa = mx(cam.lon - hl), xb = mx(cam.lon + hl), ya = my(lat1), yb = my(lat0);
   let z = Math.floor(Math.log2((state.tier >= 2 ? 7 : 4.5) / Math.max(xb - xa, yb - ya))); z = Math.max(2, Math.min(13, z)); const n = 2 ** z;
@@ -195,14 +214,15 @@ function updatePatch() {
   const nx = tx1 - tx0 + 1, ny = ty1 - ty0 + 1; if (nx < 1 || ny < 1 || nx > 9 || ny > 9) return;
   const id = z + "/" + tx0 + "/" + ty0 + "/" + nx + "/" + ny; if (patch && patch.id === id) return;
   const gen = ++patchGen, cv = document.createElement("canvas"), tl = document.createElement("canvas"); cv.width = tl.width = nx * 256; cv.height = tl.height = ny * 256;
-  const N = 40, pos = [], uv = [], idx = [];
-  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const lon = ((tx0 + nx * i / N) / n) * 360 - 180, lat = invMy((ty0 + ny * j / N) / n), v = xyz(lon, lat, 1.0006); pos.push(v.x, v.y, v.z); uv.push(i / N, 1 - j / N); }
+  const rel = state.reliefOn && heights, N = rel ? 96 : 40, pos = [], uv = [], idx = [], nor = [], guv = [];
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const lon = ((tx0 + nx * i / N) / n) * 360 - 180, lat = invMy((ty0 + ny * j / N) / n), edge = Math.min(1, Math.min(i, N - i, j, N - j) / 6);
+    const v = xyz(lon, lat, 1.0006 + (rel ? heightAt(lon, lat) * .017 * edge : 0)), u = xyz(lon, lat); pos.push(v.x, v.y, v.z); nor.push(u.x, u.y, u.z); uv.push(i / N, 1 - j / N); guv.push((lon + 180) / 360, (lat + 90) / 180); }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("guv", new THREE.Float32BufferAttribute(guv, 2)); g.setIndex(idx);
   const tex = new THREE.CanvasTexture(cv); tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, heightMap: uni.heightMap, relief: uni.relief, hillDir: uni.hillDir }, vertexShader: PATCH_VS, fragmentShader: PATCH_FS, transparent: true }));
   if (patch) { scene.remove(patch.mesh); patch.tex.dispose(); patch.mesh.geometry.dispose(); }
-  patch = { id, gen, cv, tl, tex, mesh, z, n, tx0, ty0, nx, ny, loaded: 0 }; scene.add(mesh); composePatch();
+  patch = { id, gen, cv, tl, tex, mesh, z, n, tx0, ty0, nx, ny, loaded: 0 }; baseInto(patch); scene.add(mesh); composePatch();
   if (state.tiles) for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
     const k = z + "/" + (((x % n) + n) % n) + "/" + y, put = im => { if (!patch || patch.gen !== gen) return; patch.tl.getContext("2d", { willReadFrequently: true }).drawImage(im, (x - tx0) * 256, (y - ty0) * 256, 256, 256); patch.loaded++; composePatch(); };
     const c = tileCache.get(k); if (c) { if (c.complete && c.naturalWidth) put(c); else c.addEventListener("load", () => put(c)); continue; }
@@ -210,6 +230,10 @@ function updatePatch() {
     tileCache.set(k, im); if (tileCache.size > 220) tileCache.delete(tileCache.keys().next().value);
   }
 }
+// Grundbild in die Detailfläche übertragen, damit sie auch ohne Internet vollständig ist
+function baseInto(p) { const im = uni.dayMap.value.image; if (!im || !im.naturalWidth) return; const x = p.tl.getContext("2d", { willReadFrequently: true }), W = p.tl.width, H = p.tl.height, n = p.n, iw = im.naturalWidth, ih = im.naturalHeight, u0 = p.tx0 / n, u1 = (p.tx0 + p.nx) / n;
+  for (let y = 0; y < H; y += 4) { const lat = invMy((p.ty0 + (y + 2) / 256) / n), sy = Math.min(ih - 1, Math.max(0, (90 - lat) / 180 * ih)); let a = u0;
+    while (a < u1 - 1e-9) { const k = Math.floor(a + 1e-9), b = Math.min(u1, k + 1); x.drawImage(im, (a - k) * iw, sy, Math.max(1, (b - a) * iw), 1, (a - u0) / (u1 - u0) * W, y, (b - a) / (u1 - u0) * W + .5, 4); a = b; } } }
 function composePatch() {
   const p = patch, ctx = p.cv.getContext("2d", { willReadFrequently: true }), s = 256 * p.n;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, p.cv.width, p.cv.height); ctx.drawImage(p.tl, 0, 0);
@@ -246,6 +270,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (cam.shiftTarget != null && Math.abs(cam.shiftTarget - cam.shiftY) > .5) { cam.shiftY += (cam.shiftTarget - cam.shiftY) * .18; need = true; }
   if (state.alt) { state.alt(now, cam.shiftY); return; }
+  { const k = Math.max(0, Math.min(1, (1.9 - cam.dist) / .75)), tt = state.tiltOn && state.reliefOn && heights ? .92 * k * k * (3 - 2 * k) : 0; if (Math.abs(tt - cam.tilt) > .003) { cam.tilt += (tt - cam.tilt) * .12; need = true; } }
   if (fly) { const u = Math.min(1, (now - fly.t0) / fly.ms), s = u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2, far = Math.max(fly.a.dist, fly.b.dist), hop = Math.min(.5, Math.abs(fly.b.lon - fly.a.lon) / 240) * Math.sin(PI * u);
     cam.lon = fly.a.lon + (fly.b.lon - fly.a.lon) * s; cam.lat = fly.a.lat + (fly.b.lat - fly.a.lat) * s; cam.dist = Math.exp(Math.log(fly.a.dist) + (Math.log(fly.b.dist) - Math.log(fly.a.dist)) * s) + hop * (far - 1) * .5;
     if (u >= 1) { cam.lon = ((fly.b.lon + 540) % 360) - 180; fly = null; schedulePatch(); } need = true; }

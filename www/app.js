@@ -32,7 +32,7 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 /* ---------- Spielstand ---------- */
 const KEY = "weltenbummler-v1", IV = [0, 1, 3, 7, 16, 35];
 const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
-const fresh = () => ({ cities: false, tour: 0, hd: false, v: 1, xp: 0, streak: 0, day: 0, dayXp: 0, cards: {}, seen: {}, region: "EU", rev: 0, political: false });
+const fresh = () => ({ relief: true, cities: false, tour: 0, hd: false, v: 1, xp: 0, streak: 0, day: 0, dayXp: 0, cards: {}, seen: {}, region: "EU", rev: 0, political: false });
 let S = fresh();
 try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.v === 1) S = Object.assign(fresh(), s); } catch (e) { }
 const save = () => { S.rev++; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
@@ -126,7 +126,7 @@ function renderTop() {
   const alive = S.day >= today() - 1 && S.streak > 0;
   $("dayxp").textContent = S.day === today() ? S.dayXp : 0; $("streakn").textContent = alive ? S.streak : 0; $("streak").classList.toggle("off", !(alive && S.day === today()));
 }
-function layout() { const t = ($("prompt").hidden ? document.querySelector("header") : $("prompt")).getBoundingClientRect().bottom, b = $("sheet").getBoundingClientRect().top; G.setFree(t, b); }
+function layout() { G.setTilt(view === "home" || view === "tour"); const t = ($("prompt").hidden ? document.querySelector("header") : $("prompt")).getBoundingClientRect().bottom, b = $("sheet").getBoundingClientRect().top; G.setFree(t, b); }
 function renderHome(keepCam) {
   if (!S.tour && !keepCam) return startTour();
   view = "home"; document.body.classList.remove("inspace"); Q = null; G.setTap(homeTap); paint.clear(); G.setMarks([]);
@@ -365,6 +365,7 @@ function finish() {
 $("quit").onclick = () => { clearTimeout(autoT); renderHome(); };
 $("zin").onclick = () => G.zoomBy(.5); $("zout").onclick = () => G.zoomBy(2); $("zfit").onclick = () => regionView(S.region);
 $("find").onclick = openSearch;
+$("relief").onclick = () => { S.relief = !S.relief; save(); $("relief").setAttribute("aria-pressed", S.relief); G.setRelief(S.relief); };
 $("cities").onclick = () => { S.cities = !S.cities; save(); $("cities").setAttribute("aria-pressed", S.cities); updateCities(); };
 $("layers").onclick = () => { S.political = !S.political; save(); $("layers").setAttribute("aria-pressed", S.political); G.repaint(); };
 function confetti() {
@@ -427,7 +428,7 @@ async function start() {
     gfx = tier;
   } catch (e) { console.error(e); window.__fail("Der Globus konnte nicht starten: " + (e && e.message || e)); return; }
   window.__started = true;
-  $("load").hidden = true; $("layers").setAttribute("aria-pressed", S.political); $("cities").setAttribute("aria-pressed", S.cities); G.state.onSpace = () => { if (view === "home" && !Q) enterSpace(); };
+  $("load").hidden = true; $("layers").setAttribute("aria-pressed", S.political); $("cities").setAttribute("aria-pressed", S.cities); $("relief").setAttribute("aria-pressed", S.relief); G.setRelief(S.relief); G.state.onSpace = () => { if (view === "home" && !Q) enterSpace(); };
   G.state.cam.lon = 12; G.state.cam.lat = 25; G.state.cam.dist = 6;
   renderHome(); G.state.auto = false;
   new ResizeObserver(() => { G.resize(); layout(); }).observe(document.body);
