@@ -14,10 +14,10 @@ jobs:
         with: { node-version: 22 }
       - name: fetch libraries, map data and imagery
         run: |
-          set -x
+          set +e -x
           V=$PWD/www/vendor; mkdir -p $V; R=$V/REPORT.txt; : > $R
           mkdir /tmp/v && cd /tmp/v && npm init -y >/dev/null
-          npm i three@0.170.0 world-atlas@2.0.2 three-globe >> $R 2>&1
+          npm i three@0.170.0 world-atlas@2.0.2 three-globe flag-icons sharp >> $R 2>&1
           npm ls >> $R 2>&1 || true
           ls -la node_modules/three/build node_modules/three-globe/example/img >> $R 2>&1 || true
           cp node_modules/three/build/three.module.min.js $V/ || cp node_modules/three/build/three.module.js $V/three.module.min.js
@@ -30,7 +30,12 @@ jobs:
             "https://eoimages.gsfc.nasa.gov/images/imagerecords/73000/73751/world.topo.bathy.200407.3x5400x2700.jpg"; do
             if [ ! -s /tmp/big.jpg ]; then code=$(curl -sL -m 300 -o /tmp/big.jpg -w "%{http_code}" "$u" || true); echo "$code $u" >> $R; file /tmp/big.jpg >> $R; file /tmp/big.jpg | grep -q JPEG || rm -f /tmp/big.jpg; fi
           done
-          if [ -s /tmp/big.jpg ]; then convert /tmp/big.jpg -resize 8192x4096 -quality 86 $V/earth-8k.jpg && identify $V/earth-8k.jpg >> $R; convert /tmp/big.jpg -resize 4096x2048 -quality 86 $V/earth-4k.jpg; fi
+          if [ -s /tmp/big.jpg ]; then node -e "
+            const sharp=require('sharp');(async()=>{
+              await sharp('/tmp/big.jpg',{limitInputPixels:false}).resize(8192,4096).jpeg({quality:86}).toFile('$V/earth-8k.jpg');
+              await sharp('/tmp/big.jpg',{limitInputPixels:false}).resize(4096,2048).jpeg({quality:86}).toFile('$V/earth-4k.jpg');
+              console.log('resized ok');})().catch(e=>console.log('resize failed',e.message))" >> $R 2>&1; fi
+          mkdir -p $V/flags && cp node_modules/flag-icons/flags/4x3/*.svg $V/flags/ && cp node_modules/flag-icons/LICENSE $V/flags/LICENSE; ls $V/flags | wc -l >> $R; du -sh $V/flags >> $R
           identify $V/*.jpg $V/*.png >> $R 2>&1 || true
           for u in \
             "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/3/3/4.jpg" \
@@ -44,4 +49,4 @@ jobs:
       - name: commit
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add www/vendor && git commit -m "Vendor three.js, map data and imagery" && git push
+          git add www/vendor && git commit -m "Vendor three.js, map data, imagery and flags" && git push
