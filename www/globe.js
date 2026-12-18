@@ -25,10 +25,10 @@ export function buildWorld(t) {
     const e = get(key, byId[key], name);
     if (!e.pm) { e.pm = new Path2D(); e.pe = new Path2D(); }
     const polys = g.type === "Polygon" ? [g.arcs] : g.type === "MultiPolygon" ? g.arcs : [];
-    for (const poly of polys) poly.forEach((ring, ri) => {
-      const pts = [];
+    for (const poly of polys) { let outer = null; poly.forEach((ring, ri) => {
+      const pts = [], ref = ri === 0 ? (outer = {}) : outer;
       for (const ai of ring) { const idx = ai < 0 ? ~ai : ai, a = arcs[idx], n = a.length / 2;
-        let o = owners.get(idx); if (!o) owners.set(idx, o = new Set()); o.add(key);
+        let o = owners.get(idx); if (!o) owners.set(idx, o = []); o.push([key, ref]);
         for (let j = pts.length ? 1 : 0; j < n; j++) { const p = ai < 0 ? n - 1 - j : j; let lon = a[2 * p]; if (pts.length) { const prev = pts[pts.length - 2]; if (lon - prev > 180) lon -= 360; else if (lon - prev < -180) lon += 360; } pts.push(lon, a[2 * p + 1]); } }
       let w = 999, s = 999, ea = -999, no = -999, area = 0;
       for (let i = 0; i < pts.length; i += 2) { const lon = pts[i], lat = pts[i + 1], j = (i + 2) % pts.length;
@@ -36,21 +36,24 @@ export function buildWorld(t) {
         area += (((pts[j] - lon + 540) % 360) - 180) * D2R * (2 + Math.sin(lat * D2R) + Math.sin(pts[j + 1] * D2R));
         if (lon < -180 || lon > 180) e.wrap = true; if (lon < w) w = lon; if (lon > ea) ea = lon; if (lat < s) s = lat; if (lat > no) no = lat; }
       e.pm.closePath(); e.pe.closePath();
-      if (ri === 0) e.rings.push({ pts, b: [w, s, ea, no], a: Math.abs(area) / 2 });
-    });
+      if (ri === 0) e.rings.push(Object.assign(ref, { pts, b: [w, s, ea, no], a: Math.abs(area) / 2 }));
+    }); }
   }
-  for (const o of owners.values()) if (o.size > 1) { const ks = [...o]; for (const a of ks) for (const b of ks) if (a !== b) entByKey[a].nbAll.add(b); }
   for (const c of C) if (!entByKey[c.id]) get(c.id, c, c.name);
   const uni = bs => bs.reduce((m, b) => [Math.min(m[0], b[0]), Math.min(m[1], b[1]), Math.max(m[2], b[2]), Math.max(m[3], b[3])]);
   for (const e of ents) {
-    if (e.rings.length) { const mxa = Math.max(...e.rings.map(r => r.a)); e.area = e.rings.reduce((s, r) => s + r.a, 0); e.bbox = uni(e.rings.map(r => r.b)); e.main = e.rings.filter(r => r.a >= mxa * .12); e.mb = uni(e.main.map(r => r.b)); }
+    if (e.rings.length) { const mxa = Math.max(...e.rings.map(r => r.a)); e.area = e.rings.reduce((s, r) => s + r.a, 0); e.bbox = uni(e.rings.map(r => r.b)); e.main = e.rings.filter(r => r.a >= mxa * .2); e.mb = uni(e.main.map(r => r.b)); }
     else { e.area = 0; e.main = []; e.bbox = e.mb = [e.c.lon - .1, e.c.lat - .1, e.c.lon + .1, e.c.lat + .1]; }
     const latc = (e.mb[1] + e.mb[3]) / 2;
     e.size = Math.min(Math.max((e.mb[2] - e.mb[0]) * Math.cos(latc * D2R), e.mb[3] - e.mb[1]), Math.sqrt(e.area) / D2R * 1.6);
     e.small = !e.pm || e.size < 1.7;
     e.lon = e.small && e.c ? e.c.lon : (e.mb[0] + e.mb[2]) / 2; e.lat = e.small && e.c ? e.c.lat : latc;
-    if (e.c) { e.c.e = e; e.nb = [...e.nbAll].map(k => entByKey[k]).filter(n => n.c).map(n => n.c); }
+    if (e.c) e.c.e = e;
   }
+  // Nachbarn: gemeinsame Grenzlinie, aber nicht über weit entfernte Überseegebiete (z. B. Französisch-Guayana)
+  const near = (e, r) => { const b = e.mb, cx = (r.b[0] + r.b[2]) / 2, cy = (r.b[1] + r.b[3]) / 2, dx = Math.max(b[0] - cx, 0, cx - b[2]) * Math.cos(cy * D2R), dy = Math.max(b[1] - cy, 0, cy - b[3]); return Math.hypot(dx, dy) < 20; };
+  for (const o of owners.values()) for (const [a, ra] of o) for (const [b, rb] of o) if (a !== b) { entByKey[a].nbAll.add(b); if (near(entByKey[a], ra) && near(entByKey[b], rb)) (entByKey[a].nbNear || (entByKey[a].nbNear = new Set())).add(b); }
+  for (const e of ents) if (e.c) e.nb = [...(e.nbNear || [])].map(k => entByKey[k]).filter(n => n.c).map(n => n.c);
   ents.sort((a, b) => b.area - a.area);
   for (const e of ents) { const used = new Set([...e.nbAll].map(k => entByKey[k].ci)); let h = 0; for (const ch of e.key) h = (h * 31 + ch.charCodeAt(0)) % 997; let ci = h % 6, n = 0; while (used.has(ci + 1) && n++ < 6) ci = (ci + 1) % 6; e.ci = ci + 1; }
 }
@@ -171,12 +174,11 @@ function doRepaint() {
   if (patch) composePatch();
 }
 export function setStyle(fn) { styleFn = fn; repaint(); }
-export function setTint(v) { uni.tint.value = v; need = true; }
 
 /* ---------- Detail beim Hineinzoomen: scharfe Grenzen und Sentinel-2-Kacheln ---------- */
 function schedulePatch() { clearTimeout(patchTimer); patchTimer = setTimeout(updatePatch, 260); }
 function updatePatch() {
-  if (cam.dist > 2.05) { if (patch) { scene.remove(patch.mesh); patch.tex.dispose(); patch.mesh.geometry.dispose(); patch = null; need = true; } return; }
+  if (cam.dist > 2.05) { if (patch) { scene.remove(patch.mesh); patch.tex.dispose(); patch.mesh.geometry.dispose(); patch = null; uni.tint.value = 1; need = true; } return; }
   const half = Math.min(60, (cam.dist - 1) * Math.max(vw, vh) / 2 / focal() / D2R * 1.25 + .2);
   const lat0 = Math.max(-84, cam.lat - half), lat1 = Math.min(84, cam.lat + half), hl = Math.min(170, half / Math.max(.2, Math.cos(cam.lat * D2R)));
   const xa = mx(cam.lon - hl), xb = mx(cam.lon + hl), ya = my(lat1), yb = my(lat0);
@@ -203,8 +205,8 @@ function updatePatch() {
 function composePatch() {
   const p = patch, ctx = p.cv.getContext("2d"), s = 256 * p.n;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, p.cv.width, p.cv.height); ctx.drawImage(p.tl, 0, 0);
-  for (const off of [0, -1, 1]) { const ox = (off * p.n - p.tx0) * 256; if (ox > p.cv.width || ox + s < 0) continue; ctx.setTransform(s, 0, 0, s, ox, -p.ty0 * 256); paintLayer(ctx, "pm", s, 1.25, true); }
-  p.tex.needsUpdate = true; need = true;
+  for (const off of [0, -1, 1]) { const ox = (off * p.n - p.tx0) * 256; if (ox > p.cv.width || ox + s < 0) continue; ctx.setTransform(s, 0, 0, s, ox, -p.ty0 * 256); paintLayer(ctx, "pm", s, 1.25, false); }
+  p.tex.needsUpdate = true; uni.tint.value = 0; need = true;
 }
 export const patchInfo = () => patch ? { id: patch.id, loaded: patch.loaded, tiles: patch.nx * patch.ny } : null;
 
@@ -255,7 +257,7 @@ function gestures() {
     p.x = nx; p.y = ny; lastMove = performance.now(); need = true; });
   const up = e => { if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId);
     if (ptr.size === 0 && gest) { const g = gest; gest = null; if (performance.now() - lastMove > 90) vel = null; schedulePatch();
-      if (e.type === "pointerup" && !g.multi && g.moved < 10 && performance.now() - g.t < 700) { vel = null; if (onTap) onTap(pick(g.x, g.y)); } } };
+      if (e.type === "pointerup" && !g.multi && g.moved < 10 && performance.now() - g.t < 700) { vel = null; const hit = pick(g.x, g.y); if (window.__tapLog) window.__tapLog(g.x, g.y, hit); if (onTap) onTap(hit); } } };
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
   el.addEventListener("wheel", e => { e.preventDefault(); fly = null; auto = false; cam.dist = 1 + (cam.dist - 1) * Math.exp(e.deltaY * .0016); need = true; schedulePatch(); }, { passive: false });
 }

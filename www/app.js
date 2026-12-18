@@ -207,7 +207,8 @@ const ASK = {
         for (const o of C) if (o.cont === c.cont) paint.set(o.e.key, "gold"); paint.set(c.e.key, ok ? "good" : "reveal"); marksFor([[c, false]]); regionView(c.cont); if (!ok) reveal(); G.repaint(); feedback(q, ok, grade(q, ok)); };
       grid.append(b); } $("sheet").append(grid); },
   nb(q) { const c = q.c, need = new Set(c.e.nb), found = new Set(); let wrong = 0; const cnt = el("span", "cnt", "0/" + need.size); cnt.id = "cnt";
-    prompt("nb", img(c, "fl"), nameEl(c), cnt); paint.set(c.e.key, "target"); fitAll([c, ...c.e.nb], 1.25);
+    prompt("nb", img(c, "fl"), nameEl(c), cnt); paint.set(c.e.key, "target");
+    { const m = c.e.small ? [c.lon - 1, c.lat - 1, c.lon + 1, c.lat + 1] : c.e.mb, g = Math.max(4, .7 * Math.max(m[2] - m[0], m[3] - m[1])); G.fitBox([m[0] - g, m[1] - g * .8, m[2] + g, m[3] + g * .8], 1.05); }
     const row = el("div", "row"), tr = el("div", "tries grow"); for (let i = 0; i < 3; i++) tr.append(el("i"));
     const b = el("button", "rbtn ghost"); b.id = "reveal"; b.setAttribute("aria-label", "Auflösen"); b.append(svg("eye")); row.append(tr, b); $("sheet").append(row);
     const end = ok => { row.remove(); for (const o of need) if (!found.has(o)) paint.set(o.e.key, "reveal"); marksFor([[c, false], ...[...need].map(o => [o, false])]); if (!ok) reveal(); G.repaint(); feedback(q, ok, grade(q, ok, found.size > 0)); };
