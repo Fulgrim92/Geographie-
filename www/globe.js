@@ -169,6 +169,17 @@ export function unproject(sx, sy) {
   const o = rc.ray.origin, d = rc.ray.direction, b = o.dot(d), c = o.dot(o) - 1, disc = b * b - c; if (disc < 0) return null;
   const p = o.clone().addScaledVector(d, -b - Math.sqrt(disc)); return [Math.atan2(p.x, p.z) / D2R, Math.asin(Math.max(-1, Math.min(1, p.y))) / D2R];
 }
+/* ---------- Ozeane und Meere als Flächen ---------- */
+export const waters = [];
+export function addWater(key, polys, big) {
+  const e = { key, water: true, big, pm: new Path2D(), pe: new Path2D(), bbox: [999, 999, -999, -999], pts: [] };
+  for (const poly of polys) for (const ring of poly) { ring.forEach(([lon, lat], i) => { const f = i ? "lineTo" : "moveTo"; e.pm[f](mx(lon), my(lat)); e.pe[f]((lon + 180) / 180, (90 - lat) / 180); e.pts.push([lon, lat]);
+      const b = e.bbox; if (lon < b[0]) b[0] = lon; if (lat < b[1]) b[1] = lat; if (lon > b[2]) b[2] = lon; if (lat > b[3]) b[3] = lat; }); e.pm.closePath(); e.pe.closePath(); }
+  waters.push(e); return e;
+}
+export const inWater = (e, lon, lat) => lon >= e.bbox[0] && lon <= e.bbox[2] && lat >= e.bbox[1] && lat <= e.bbox[3] && hitCtx.isPointInPath(e.pe, (lon + 180) / 180, (90 - lat) / 180, "evenodd");
+// Meere vor Ozeanen, damit z. B. die Nordsee als Nordsee erkannt wird
+export function waterAt(sx, sy) { const ll = unproject(sx, sy); if (!ll) return null; return waters.find(e => !e.big && inWater(e, ll[0], ll[1])) || waters.find(e => e.big && inWater(e, ll[0], ll[1])) || null; }
 export function pick(sx, sy) {
   let best = null, bd = 22 * 22;
   for (const m of dots) if (m.on) { const d = (m.x - sx) ** 2 + (m.y - sy) ** 2; if (d < bd) { bd = d; best = m.c.e; } }
@@ -186,6 +197,7 @@ function paintLayer(ctx, key, scale, lw, detail) {
   const fill = e => { ctx.fill(e[key], "evenodd"); if (W && e.wrap) for (const d of [-W, W]) { ctx.translate(d, 0); ctx.fill(e[key], "evenodd"); ctx.translate(-d, 0); } };
   const stroke = e => { ctx.stroke(e[key]); if (W && e.wrap) for (const d of [-W, W]) { ctx.translate(d, 0); ctx.stroke(e[key]); ctx.translate(-d, 0); } };
   if (detail) ctx.globalCompositeOperation = "source-atop";
+  for (const e of waters) { const st = styleFn(e); if (st) { ctx.fillStyle = st.fill; ctx.fill(e[key], "evenodd"); } }
   for (const e of ents) { if (!e[key]) continue; const st = styleFn(e); if (!st) continue; ctx.fillStyle = st.fill; fill(e); if (st.hot) hot.push(e); }
   ctx.globalCompositeOperation = "source-over";
   ctx.lineJoin = "round"; if (state.tier >= 2) { ctx.lineWidth = lw * 2.6 / scale; ctx.strokeStyle = "rgba(0,0,0,.38)"; for (const e of ents) if (e[key]) stroke(e); }
@@ -288,6 +300,8 @@ function composePatch(p) {
 export const patchInfo = () => patch ? { pending: !!pending, id: patch.id, loaded: patch.loaded, tiles: patch.nx * patch.ny, dem: !!patch.dem, z: patch.z } : null;
 
 /* ---------- Marken (Hauptstadt-Sterne, Namen) ---------- */
+let waterMarks = [];
+export function setWaterMarks(list) { for (const m of waterMarks) m.el.remove(); waterMarks = list; for (const m of list) marksEl.append(m.el); need = true; }
 let cityMarks = [];
 export function setCities(list) { for (const m of cityMarks) m.el.remove(); cityMarks = list; for (const m of cityMarks) marksEl.append(m.el); need = true; }
 export function setMarks(list) { for (const m of marks) m.el.remove(); marks = list; for (const m of marks) marksEl.append(m.el); need = true; }
@@ -295,6 +309,7 @@ function placeMarks() {
   const ppd = pxPerDeg();
   for (const d of dots) { const e = d.c.e, show = !e.pm || e.size * ppd < 15, p = show ? project(d.c.lon, d.c.lat) : null; d.on = !!p; d.el.style.display = p ? "" : "none"; if (p) { d.x = p[0]; d.y = p[1]; d.el.style.transform = `translate(${p[0]}px,${p[1]}px)`; } }
   for (const m of marks) { const p = project(m.lon, m.lat); m.el.style.display = p ? "" : "none"; if (p) m.el.style.transform = `translate(${p[0]}px,${p[1]}px)`; }
+  for (const m of waterMarks) { const p = project(m.lon, m.lat); m.el.style.display = p ? "" : "none"; if (p) m.el.style.transform = `translate(${p[0]}px,${p[1]}px)`; }
   for (const m of cityMarks) { const p = project(m.lon, m.lat); m.el.style.display = p ? "" : "none"; if (p) m.el.style.transform = `translate(${p[0]}px,${p[1]}px)`; }
 }
 
@@ -341,7 +356,7 @@ function gestures() {
     p.x = nx; p.y = ny; lastMove = performance.now(); need = true; });
   const up = e => { if (state.alt) { ptr.clear(); gest = null; return; } if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId);
     if (ptr.size === 0 && gest) { const g = gest; gest = null; if (performance.now() - lastMove > 90) vel = null; schedulePatch();
-      if (e.type === "pointerup" && !g.multi && g.moved < 10 && performance.now() - g.t < 700) { vel = null; const hit = pick(g.x, g.y); if (window.__tapLog) window.__tapLog(g.x, g.y, hit); if (onTap) onTap(hit); } } };
+      if (e.type === "pointerup" && !g.multi && g.moved < 10 && performance.now() - g.t < 700) { vel = null; const hit = state.water ? null : pick(g.x, g.y); if (window.__tapLog) window.__tapLog(g.x, g.y, hit); if (onTap) onTap(hit, hit ? null : waterAt(g.x, g.y)); } } };
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
   el.addEventListener("wheel", e => { if (state.alt) return; e.preventDefault(); fly = null; auto = false; const raw = 1 + (cam.dist - 1) * Math.exp(e.deltaY * .0016); if (raw > distFit() * 1.42 && e.deltaY > 0) farOut(); cam.dist = raw; need = true; schedulePatch(); }, { passive: false });
 }

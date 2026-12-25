@@ -1,6 +1,6 @@
 # Weltenbummler
 
-Geografie-Lernspiel mit 3D-Globus: Länder, Grenzen, Nachbarn, Hauptstädte, Flaggen, Kontinente und Inseln, mit Wiederholung in wachsenden Abständen.
+Geografie-Lernspiel mit 3D-Globus: Länder, Grenzen, Nachbarn, Hauptstädte, Flaggen, Kontinente, Ozeane, Meere und Inseln, mit Wiederholung in wachsenden Abständen.
 
 **APK:** [neueste Version herunterladen](https://github.com/Fulgrim92/Geographie-/releases/latest/download/weltenbummler.apk)
 
@@ -11,5 +11,5 @@ Geografie-Lernspiel mit 3D-Globus: Länder, Grenzen, Nachbarn, Hauptstädte, Fla
 
 ## Quellen
 - Satellitenbild: NASA Blue Marble (über three-globe), beim Hineinzoomen Sentinel-2 cloudless von EOX (CC BY-NC-SA 4.0, enthält modifizierte Copernicus-Sentinel-Daten)
-- Grenzen: Natural Earth (world-atlas)
+- Grenzen: Natural Earth (world-atlas) · Ozeane und Meere: Natural Earth (marine polys)
 - Flaggen: flag-icons (MIT) · 3D: three.js (MIT)
