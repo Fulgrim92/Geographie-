@@ -452,19 +452,20 @@ async function checkUpdate(manual) {
     version = (await (await fetch("version.json", { cache: "no-store" })).json()).v || 0;
     const r = await (await fetch("https://api.github.com/repos/" + REPO + "/releases/latest", { cache: "no-store" })).json(), n = +String(r.tag_name || "").split(".")[1] || 0;
     const url = name => ((r.assets || []).find(a => a.name === name) || {}).browser_download_url;
-    update = n > version ? { n, zip: url("www.zip"), apk: url("weltenbummler.apk"), minapk: +(/minapk=(\d+)/.exec(r.body || "") || [])[1] || 0 } : null;
+    update = n > version ? { n, zip: url("www.zip"), apk: url("weltenbummler.apk"), needapk: +(/needapk=(\d+)/.exec(r.body || "") || [])[1] || 0 } : null;
     if (manual && !update) toast("Version 0." + version + " ist aktuell");
   } catch (e) { if (manual) toast("Keine Verbindung zu GitHub"); }
   if (view === "home" && !Q && $("go")) renderHome(true);
 }
-const lastNum = v => { const m = String(v == null ? "" : v).match(/\d+/g); return m ? +m[m.length - 1] : 0; };
+// Nummer der installierten APK. Achtung: current().native ist unter Android ein Java-Objekt und keine Versionsnummer.
+async function apkBuild(U) { try { const m = /^\d+\.(\d+)/.exec(String((await U.getBuiltinVersion()).version)); if (m) return +m[1]; } catch (e) { } return 9; }
 async function applyUpdate() {
-  if (!update || updBusy) return; updBusy = true; const U = Updater(); let apk = 0, info = "";
-  // Jede APK mit eingebauter Update-Bibliothek ist mindestens Build 9; lässt sich die Nummer nicht lesen, gilt das als Untergrenze.
-  if (U) { try { const cur = await U.current(); info = JSON.stringify(cur).slice(0, 160); apk = lastNum(cur && cur.native); } catch (e) { info = "current: " + (e && e.message || e); } if (!apk) apk = 9; }
-  let why = !U ? "Update-Bibliothek fehlt in dieser APK" : !update.zip ? "kein Update-Paket im Release" : apk < update.minapk ? "diese Version braucht eine neue APK (Build " + update.minapk + ", installiert " + apk + ")" : "";
+  if (!update || updBusy) return; updBusy = true; const U = Updater(), apk = U ? await apkBuild(U) : 0, info = "APK 0." + apk + ", Inhalt 0." + version;
+  let why = !U ? "Update-Bibliothek fehlt in dieser APK" : !update.zip ? "kein Update-Paket im Release" : apk < update.needapk ? "diese Version braucht eine neue APK (Build " + update.needapk + ")" : "";
   if (!why) {
     toast("Update 0." + update.n + " wird geladen …");
+    const btn = $("upd"), prog = pc => { if (btn) { btn.textContent = pc + " %"; btn.style.background = "linear-gradient(90deg,var(--good) " + pc + "%,var(--glass2) " + pc + "%)"; } }; prog(0);
+    try { if (U.addListener) U.addListener("download", e => prog(Math.round(e.percent || 0))); } catch (e) { }
     try { const b = await U.download({ url: update.zip, version: "0." + update.n + ".0" }); try { localStorage.removeItem("wb-upderr"); } catch (e) { } await U.set({ id: b.id }); return; }
     catch (e) { why = "Laden fehlgeschlagen: " + (e && e.message || e); }
   }
@@ -475,6 +476,8 @@ async function applyUpdate() {
 /* ---------- Start ---------- */
 const BOOT = "wb-boot"; let gfx = 1;
 async function start() {
+  // Sofort melden, dass dieses Update läuft: sonst rollt die Update-Bibliothek nach 10 Sekunden auf die alte Version zurück.
+  try { const U = Updater(); if (U) U.notifyAppReady(); } catch (e) { }
   $("load").hidden = false; $("retry").hidden = true;
   const stage = t => { $("loadtxt").textContent = t; };
   try {
@@ -494,7 +497,6 @@ async function start() {
     await frames(2); window.__log("bild-ok"); stage("Grenzen zeichnen …");
     await new Promise(r => setTimeout(r, 150)); window.__log("grenzen"); G.state.hold = false; G.repaint(); await frames(2); window.__log("grenzen-ok");
     setTimeout(() => { localStorage.removeItem(BOOT); window.__log("ok"); }, 5000);
-    try { const U = Updater(); if (U) U.notifyAppReady(); } catch (e) { }
     WA.loadWaters().then(() => { updateWaters(); if (view === "tour") G.repaint(); }).catch(e => console.warn("Meere fehlen", e));
     checkUpdate(false);
     gfx = tier;

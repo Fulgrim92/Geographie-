@@ -9,7 +9,8 @@
   "plugins": {
     "CapacitorUpdater": {
       "autoUpdate": false,
-      "resetWhenUpdate": true
+      "resetWhenUpdate": true,
+      "appReadyTimeout": 30000
     }
   }
 }
