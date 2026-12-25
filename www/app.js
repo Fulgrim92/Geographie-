@@ -35,7 +35,7 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 /* ---------- Spielstand ---------- */
 const KEY = "weltenbummler-v1", IV = [0, 1, 3, 7, 16, 35];
 const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
-const fresh = () => ({ relief: true, cities: false, tour: 0, hd: false, v: 1, xp: 0, streak: 0, day: 0, dayXp: 0, cards: {}, seen: {}, region: "EU", rev: 0, political: false });
+const fresh = () => ({ last: {}, round: 0, relief: true, cities: false, tour: 0, hd: false, v: 1, xp: 0, streak: 0, day: 0, dayXp: 0, cards: {}, seen: {}, region: "EU", rev: 0, political: false });
 let S = fresh();
 try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.v === 1) S = Object.assign(fresh(), s); } catch (e) { }
 const save = () => { S.rev++; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
@@ -286,19 +286,24 @@ let Q = null, autoT = 0;
 function buildSession(mode) {
   const M = MODES[mode], d = today(), pool = (M.items ? M.items().slice() : C.filter(M.pool || inRegion)).sort((a, b) => b.e.area - a.e.area), out = [], used = new Set();
   if (mode === "match") { const seen = pool.filter(c => S.seen[c.id]), src = seen.length >= 8 ? seen : pool; for (let i = 0; i < M.len; i++) { const a = src[Math.floor(Math.random() * src.length)]; out.push({ type: "match", kind: i % 2 ? "cap" : "flag", c: a, cs: rivals(a, o => src.includes(o) && o.cap !== a.cap) }); } return out; }
-  const add = (c, t, extra) => { const k = c.id + ":" + t; if (used.has(k) || !eligible(c, t)) return false; used.add(k); out.push(Object.assign({ c, type: t }, extra)); return true; };
-  const due = []; for (const c of pool) for (const t of M.types) { const s = S.cards[c.id + ":" + t]; if (s && s[1] <= d) due.push([s[1] + s[0] / 10 + Math.random() / 20, c, t]); }
-  due.sort((a, b) => a[0] - b[0]);
-  const maxNew = mode === "mix" ? 5 : M.len, keep = mode === "mix" ? Math.min(4, pool.filter(c => !S.seen[c.id]).length) : 0;
-  for (const [, c, t] of due) { if (out.length >= M.len - keep) break; add(c, t); }
-  let nNew = 0; const intros = [], perC = mode === "mix" || M.types.length > 1 ? 2 : 1;
-  for (const c of pool) { if (out.length >= M.len) break; const isNew = !S.seen[c.id]; if (isNew && nNew >= maxNew) continue;
-    let added = 0; for (const t of M.types) { if (added >= perC || out.length >= M.len) break; if (!S.cards[c.id + ":" + t] && add(c, t)) added++; }
-    if (added && isNew) { nNew++; intros.push({ c, type: "intro" }); } }
-  if (out.length < M.len) { const later = []; for (const c of pool) for (const t of M.types) { const s = S.cards[c.id + ":" + t]; if (s && s[1] > d) later.push([s[1] + Math.random(), c, t]); }
-    later.sort((a, b) => a[0] - b[0]); for (const [, c, t] of later) { if (out.length >= M.len) break; add(c, t, { early: true }); } }
+  // Abwechslung: pro Runde möglichst jedes Land nur einmal, zuletzt geübte Länder kommen nach hinten.
+  const perC = pool.length < M.len ? 2 : 1, cnt = new Map(), n = c => cnt.get(c) || 0, ago = c => S.last[c.id] == null ? 99 : S.round - S.last[c.id], tired = c => ago(c) <= 3 ? 4 - ago(c) : 0;
+  const add = (c, t, extra) => { const k = c.id + ":" + t; if (out.length >= M.len || n(c) >= perC || used.has(k) || !eligible(c, t)) return false; used.add(k); cnt.set(c, n(c) + 1); out.push(Object.assign({ c, type: t }, extra)); return true; };
+  const card = (c, t) => S.cards[c.id + ":" + t], by = f => (a, b) => f(a) - f(b), withKey = (l, f) => l.map(x => [f(x), x]).sort(by(x => x[0])).map(x => x[1]);
+  const due = []; for (const c of pool) for (const t of M.types) { const k = card(c, t); if (k && k[1] <= d) due.push({ c, t, s: k[1] + k[0] / 10 + Math.random() / 2 + tired(c) * 50 }); } due.sort(by(x => x.s));
+  // neue Länder: große zuerst, aber gemischt
+  const fresh = withKey(pool.map((c, i) => ({ c, i })).filter(x => !S.seen[x.c.id]), x => x.i + Math.random() * 10).map(x => x.c);
+  // bekannte Länder in einer Aufgabenart, die dort noch fehlt
+  const gaps = withKey(pool.map((c, i) => ({ c, i })).filter(x => S.seen[x.c.id]), x => Math.random() * 20 + tired(x.c) * 100).map(x => x.c);
+  const intros = [], first = c => shuffle(M.types.slice(0, 4).filter(t => eligible(c, t)));
+  const addNew = max => { let k = 0; for (const c of fresh) { if (k >= max || out.length >= M.len) break; if (n(c)) continue; if (first(c).slice(0, perC).filter(t => add(c, t)).length) { k++; intros.push({ c, type: "intro" }); } } };
+  const addDue = max => { let k = 0; for (const x of due) { if (k >= max) break; if (add(x.c, x.t)) k++; } };
+  const addGap = max => { let k = 0; for (const c of gaps) { if (k >= max) break; const t = M.types.find(t => !card(c, t) && eligible(c, t)); if (t && add(c, t)) k++; } };
+  if (mode === "mix") { addNew(4); addDue(4); addGap(2); addDue(M.len); addNew(2); addGap(M.len); } else { addDue(M.len - Math.min(4, fresh.length)); addNew(M.len); addGap(M.len); addDue(M.len); }
+  if (out.length < M.len) { const later = []; for (const c of pool) for (const t of M.types) { const k = card(c, t); if (k && k[1] > d) later.push({ c, t, s: k[1] + Math.random() * 3 + tired(c) * 50 }); }
+    later.sort(by(x => x.s)); for (const x of later) add(x.c, x.t, { early: true }); }
   shuffle(out);
-  if (mode === "mix") { const seen = pool.filter(c => S.seen[c.id] || intros.some(i => i.c === c)); if (seen.length >= 4) { const a = seen[Math.floor(Math.random() * seen.length)]; out.push({ type: "match", kind: "flag", c: a, cs: rivals(a, o => seen.includes(o)) }); } }
+  if (mode === "mix") { const seen = pool.filter(c => S.seen[c.id] || intros.some(i => i.c === c)), rest = seen.filter(c => !n(c)), src = rest.length >= 4 ? rest : seen; if (src.length >= 4) { const a = src[Math.floor(Math.random() * src.length)]; out.push({ type: "match", kind: "flag", c: a, cs: rivals(a, o => src.includes(o)) }); } }
   return intros.concat(out);
 }
 function startSession(mode) {
@@ -307,6 +312,7 @@ function startSession(mode) {
   const list = buildSession(mode);
   if (!list.some(q => q.type !== "intro")) { toast("Hier gibt es gerade nichts zu üben"); return; }
   Q = { wide: !!MODES[mode].pool, mode, list, i: -1, right: 0, asked: 0, xp: 0, combo: 0, missed: new Map(), total: list.filter(q => q.type !== "intro").length, done: 0, lvl: level(S.xp).l };
+  S.round++; for (const q of list) S.last[q.c.id] = S.round; save();
   view = "play"; $("top").hidden = true; $("qtop").hidden = false; G.state.auto = false; next();
 }
 function next() {
