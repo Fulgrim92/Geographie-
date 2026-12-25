@@ -10,24 +10,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - name: fetch city data (Natural Earth populated places)
+      - name: fetch marine polygons (Natural Earth)
         run: |
-          set +e -x
-          V=$PWD/www/vendor; R=$V/CITIES-REPORT.txt; : > $R
-          B=https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson
-          for f in ne_50m_populated_places.geojson ne_50m_populated_places_simple.geojson ne_110m_populated_places.geojson; do
-            if [ ! -s /tmp/pp.json ]; then code=$(curl -sL -m 180 -o /tmp/pp.json -w "%{http_code}" "$B/$f"); echo "$code $f $(wc -c < /tmp/pp.json)" >> $R; head -c 1 /tmp/pp.json | grep -q '{' || rm -f /tmp/pp.json; fi
-          done
+          set -e
+          V=$PWD/www/vendor
+          curl -fsSL -m 180 -o /tmp/m.json https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_geography_marine_polys.geojson
           node -e '
-            const d = require("/tmp/pp.json"), g = (p, k) => p[k] ?? p[k.toLowerCase()];
-            const out = d.features.map(f => { const p = f.properties; return [g(p, "NAME_DE") || g(p, "NAME"), +f.geometry.coordinates[1].toFixed(3), +f.geometry.coordinates[0].toFixed(3), Math.round((g(p, "POP_MAX") || 0) / 1000), g(p, "ISO_A2") || "", /capital/i.test(g(p, "FEATURECLA") || "") ? 1 : 0, g(p, "NAME") || ""]; }).filter(c => c[0]).sort((a, b) => b[3] - a[3]);
+            const d = require("/tmp/m.json"), g = (p, k) => p[k] ?? p[k.toLowerCase()] ?? p[k.toUpperCase()], r = v => +v.toFixed(2);
+            const thin = ring => { const o = []; for (const [x, y] of ring) { const q = [r(x), r(y)], l = o[o.length - 1]; if (!l || Math.hypot(l[0] - q[0], l[1] - q[1]) >= .12) o.push(q); } return o; };
+            const out = d.features.map(f => { const p = f.properties, gm = f.geometry, ps = gm.type === "Polygon" ? [gm.coordinates] : gm.coordinates;
+              return { name: g(p, "name"), de: g(p, "name_de"), cla: g(p, "featurecla"), rank: g(p, "scalerank"), polys: ps.map(q => q.map(thin).filter(x => x.length > 3)).filter(q => q.length) }; });
             require("fs").writeFileSync(process.argv[1], JSON.stringify(out));
-            console.log(out.length, "cities; keys:", Object.keys(d.features[0].properties).slice(0, 40).join(","), "\n", JSON.stringify(out.slice(0, 8)), "\n", JSON.stringify(out.filter(c => c[4] === "DE")));
-          ' $V/cities.json >> $R 2>&1
-          ls -la $V/cities.json >> $R
+          ' $V/marine.json
+          ls -la $V/marine.json
       - name: commit
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add www/vendor && git commit -m "Vendor city data" && git push
+          git add www/vendor && git commit -m "Vendor marine polygons" && git pull --rebase && git push
