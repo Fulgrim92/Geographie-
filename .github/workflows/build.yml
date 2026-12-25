@@ -32,7 +32,7 @@ jobs:
         run: |
           DEM=$(curl -s -o /tmp/dem.png -D - -m 30 -H "Origin: https://localhost" https://s3.amazonaws.com/elevation-tiles-prod/terrarium/7/66/44.png | tr -d '\r' | grep -i -E "^HTTP|access-control-allow-origin|content-type" | tr '\n' ' ')
           echo "dem probe: $DEM $(file -b /tmp/dem.png | cut -c1-40)"
-          gh release create "v0.${{ github.run_number }}" weltenbummler.apk www.zip --title "Weltenbummler 0.${{ github.run_number }}" --notes "Automatischer Build aus ${{ github.sha }}. Die App holt dieses Update selbst (Menü > Update). minapk=0 needapk=$(cat min-apk.txt) dem=[$DEM$(file -b /tmp/dem.png | cut -c1-30)]" --prerelease
+          gh release create "v0.${{ github.run_number }}" weltenbummler.apk www.zip --title "Weltenbummler 0.${{ github.run_number }}" --notes "Automatischer Build aus ${{ github.sha }}. Die App holt dieses Update selbst (Menü > Update). minapk=$(cat min-apk.txt) needapk=$(cat min-apk.txt) dem=[$DEM$(file -b /tmp/dem.png | cut -c1-30)]" --prerelease
   # Spielt das Update auf einem Android-Emulator wirklich ein. Erst danach wird die Version für alle freigegeben.
   update-test:
     needs: apk

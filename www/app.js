@@ -451,22 +451,22 @@ async function checkUpdate(manual) {
   try {
     version = (await (await fetch("version.json", { cache: "no-store" })).json()).v || 0;
     const r = await (await fetch("https://api.github.com/repos/" + REPO + "/releases/latest", { cache: "no-store" })).json(), n = +String(r.tag_name || "").split(".")[1] || 0;
-    const url = name => ((r.assets || []).find(a => a.name === name) || {}).browser_download_url;
-    update = n > version ? { n, zip: url("www.zip"), apk: url("weltenbummler.apk"), needapk: +(/needapk=(\d+)/.exec(r.body || "") || [])[1] || 0 } : null;
+    const asset = name => (r.assets || []).find(a => a.name === name) || {}, url = name => asset(name).browser_download_url;
+    update = n > version ? { n, zip: url("www.zip"), sum: String(asset("www.zip").digest || "").replace("sha256:", ""), apk: url("weltenbummler.apk"), needapk: +(/needapk=(\d+)/.exec(r.body || "") || [])[1] || 0 } : null;
     if (manual && !update) toast("Version 0." + version + " ist aktuell");
   } catch (e) { if (manual) toast("Keine Verbindung zu GitHub"); }
   if (view === "home" && !Q && $("go")) renderHome(true);
 }
-// Nummer der installierten APK. Achtung: current().native ist unter Android ein Java-Objekt und keine Versionsnummer.
+// Nummer der installierten APK. Die Update-Bibliothek lehnt Pakete ohne SHA-256-Prüfsumme ab; GitHub liefert sie als "digest".
 async function apkBuild(U) { try { const m = /^\d+\.(\d+)/.exec(String((await U.getBuiltinVersion()).version)); if (m) return +m[1]; } catch (e) { } return 9; }
 async function applyUpdate() {
   if (!update || updBusy) return; updBusy = true; const U = Updater(), apk = U ? await apkBuild(U) : 0, info = "APK 0." + apk + ", Inhalt 0." + version;
-  let why = !U ? "Update-Bibliothek fehlt in dieser APK" : !update.zip ? "kein Update-Paket im Release" : apk < update.needapk ? "diese Version braucht eine neue APK (Build " + update.needapk + ")" : "";
+  let why = !U ? "Update-Bibliothek fehlt in dieser APK" : !update.zip || !update.sum ? "kein Update-Paket mit Prüfsumme im Release" : apk < update.needapk ? "diese Version braucht eine neue APK (Build " + update.needapk + ")" : "";
   if (!why) {
     toast("Update 0." + update.n + " wird geladen …");
     const btn = $("upd"), prog = pc => { if (btn) { btn.textContent = pc + " %"; btn.style.background = "linear-gradient(90deg,var(--good) " + pc + "%,var(--glass2) " + pc + "%)"; } }; prog(0);
     try { if (U.addListener) U.addListener("download", e => prog(Math.round(e.percent || 0))); } catch (e) { }
-    try { const b = await U.download({ url: update.zip, version: "0." + update.n + ".0" }); try { localStorage.removeItem("wb-upderr"); } catch (e) { } await U.set({ id: b.id }); return; }
+    try { const b = await U.download({ url: update.zip, version: "0." + update.n + ".0", checksum: update.sum }); try { localStorage.removeItem("wb-upderr"); } catch (e) { } await U.set({ id: b.id }); return; }
     catch (e) { why = "Laden fehlgeschlagen: " + (e && e.message || e); }
   }
   try { localStorage.setItem("wb-upderr", why + " | " + info); } catch (e) { }
