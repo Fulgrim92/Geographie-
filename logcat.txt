@@ -1,0 +1,400 @@
+12-25 17:53:52.230  4906  4906 I CapgoUpdater: 🟢 Background timestamp unset
+12-25 17:53:52.233  4906  4906 I CapgoUpdater: 🟢 Auto update is disabled
+12-25 17:53:52.236  4906  4906 I CapgoUpdater: 🟢 sendReadyToJs: disabled
+12-25 17:53:52.247  4906  4906 D Capacitor: App resumed
+12-25 17:53:52.258  4906  5007 I CapgoUpdater: 🟢 No versions available to list/data/user/0/de.fulgrim.weltenbummler/files/versions
+12-25 17:53:52.277  4906  5009 I CapgoUpdater: 🟢 Wait for 30000ms, then check for notifyAppReady
+12-25 17:53:52.292  4906  5007 I CapgoUpdater: 🟢 Cleanup complete
+12-25 17:53:52.314  4906  4955 D Capacitor: Handling local request: https://localhost/
+12-25 17:53:52.444  4906  4955 D Capacitor: Handling local request: https://localhost/app.js
+12-25 17:53:52.954  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 72136227, pluginId: CapacitorUpdater, methodName: reportWebViewError
+12-25 17:53:52.958  4906  4906 V Capacitor: callback: 72136227, pluginId: CapacitorUpdater, methodName: reportWebViewError, methodData: {"type":"webview_unclean_restart","message":"WebView restarted without a clean page unload","previous_session_id":"1798221213643-zv4tvaa2ex","previous_href":"https:\/\/localhost\/","previous_started_at":"1798221213643","previous_updated_at":"1798221213643","href":"https:\/\/localhost\/","user_agent":"Mozilla\/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build\/UE1A.230829.050; wv) AppleWebKit\/537.36 (KHTML, like Gecko) Version\/4.0 Chrome\/113.0.5672.136 Mobile Safari\/537.36","session_id":"1798221232425-z7uzt1vr1pa"}
+12-25 17:53:53.042  4906  4953 D Capacitor: Handling local request: https://localhost/data.js
+12-25 17:53:53.087  4906  4955 D Capacitor: Handling local request: https://localhost/globe.js
+12-25 17:53:53.087  4906  4956 D Capacitor: Handling local request: https://localhost/space.js
+12-25 17:53:53.101  4906  4958 D Capacitor: Handling local request: https://localhost/waters.js
+12-25 17:53:53.122  4906  4906 I Capacitor/Console: File:  - Line 333 - Msg: undefined
+12-25 17:53:53.146  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 WebView set successfully for logging
+12-25 17:53:53.151  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 appId: de.fulgrim.weltenbummler
+12-25 17:53:53.152  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 init for device 787c017d-589f-40cc-ab3d-18514e32f364
+12-25 17:53:53.153  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 version native 0.19
+12-25 17:53:53.154  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Stored native build version 16 does not match current native build version 19. Triggering reset.
+12-25 17:53:53.156  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Current bundle set to: public
+12-25 17:53:53.158  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 AppLifecycleObserver registered with ProcessLifecycleOwner
+12-25 17:53:53.179  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Using ProcessLifecycleOwner for foreground/background detection (Android 14+)
+12-25 17:53:53.179  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreUp
+12-25 17:53:53.180  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 New native build version detected: 19
+12-25 17:53:53.186  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Current bundle set to: public
+12-25 17:53:53.186  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 handleOnStart: onActivityStarted de.fulgrim.weltenbummler.MainActivity
+12-25 17:53:53.187  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 ProcessLifecycleOwner: App moved to foreground
+12-25 17:53:53.188  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Background timestamp unset
+12-25 17:53:53.188  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Auto update is disabled
+12-25 17:53:53.188  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 sendReadyToJs: disabled
+12-25 17:53:53.189  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 No versions available to list/data/user/0/de.fulgrim.weltenbummler/files/versions
+12-25 17:53:53.191  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Cleanup complete
+12-25 17:53:53.191  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Wait for 30000ms, then check for notifyAppReady
+12-25 17:53:53.310  4906  4953 D Capacitor: Handling local request: https://localhost/vendor/three.module.min.js
+12-25 17:53:53.745  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 72136228, pluginId: CapacitorUpdater, methodName: notifyAppReady
+12-25 17:53:53.745  4906  4906 V Capacitor: callback: 72136228, pluginId: CapacitorUpdater, methodName: notifyAppReady, methodData: {}
+12-25 17:53:53.751  4906  4953 D Capacitor: Handling local request: https://localhost/vendor/cities.json
+12-25 17:53:53.754  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 72136229, pluginId: CapacitorUpdater, methodName: reportWebViewError
+12-25 17:53:53.754  4906  4906 V Capacitor: callback: 72136229, pluginId: CapacitorUpdater, methodName: reportWebViewError, methodData: {"type":"webview_dom_content_loaded","message":"WebView DOM content loaded","duration_ms":"1323","page_started_at":"1798221232425","href":"https:\/\/localhost\/","user_agent":"Mozilla\/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build\/UE1A.230829.050; wv) AppleWebKit\/537.36 (KHTML, like Gecko) Version\/4.0 Chrome\/113.0.5672.136 Mobile Safari\/537.36","session_id":"1798221232425-z7uzt1vr1pa"}
+12-25 17:53:53.759  4906  4955 D Capacitor: Handling local request: https://localhost/vendor/countries-50m.json
+12-25 17:53:53.760  4906  4990 I CapgoUpdater: 🟢 Version successfully loaded: 0.19
+12-25 17:53:53.764  4906  4990 I CapgoUpdater: 🟢 Current bundle loaded successfully. ['notifyAppReady()' was called] {"id":"builtin","version":"0.19","downloaded":"1970-01-01T00:00:00.000Z","checksum":"","status":"success"}
+12-25 17:53:53.771  4906  4990 I CapgoUpdater: 🟢 semaphoreReady countDown
+12-25 17:53:53.773  4906  4990 I CapgoUpdater: 🟢 semaphoreDown
+12-25 17:53:53.773  4906  4990 I CapgoUpdater: 🟢 semaphoreDown count 0
+12-25 17:53:53.777  4906  5008 I CapgoUpdater: 🟢 semaphoreReady count 1
+12-25 17:53:53.797  4906  4990 I CapgoUpdater: 🟢 semaphoreReady countDown done
+12-25 17:53:53.809  4906  5008 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event appReady
+12-25 17:53:53.811  4906  5008 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event appReady
+12-25 17:53:53.813  4906  4953 D Capacitor: Handling local request: https://localhost/favicon.ico
+12-25 17:53:53.816  4906  5008 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:53:53.816  4906  5008 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:53:54.126  4906  5030 I CapgoUpdater: 🟢 Stats batch sent successfully
+12-25 17:53:55.117  4906  5030 I CapgoUpdater: 🟢 Stats batch sent successfully
+12-25 17:53:56.960  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Version successfully loaded: 0.19
+12-25 17:53:56.961  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Current bundle loaded successfully. ['notifyAppReady()' was called] {"id":"builtin","version":"0.19","downloaded":"1970-01-01T00:00:00.000Z","checksum":"","status":"success"}
+12-25 17:53:56.961  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady countDown
+12-25 17:53:56.961  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreDown
+12-25 17:53:56.961  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreDown count 0
+12-25 17:53:56.962  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady count 1
+12-25 17:53:57.125  4906  4953 D Capacitor: Handling local request: https://localhost/vendor/earth-2k.jpg
+12-25 17:53:57.154  4906  4906 I Capacitor/Console: File:  - Line 333 - Msg: undefined
+12-25 17:53:57.154  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady countDown done
+12-25 17:53:57.154  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Stats batch sent successfully
+12-25 17:53:57.154  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Stats batch sent successfully
+12-25 17:53:58.405  4906  4953 D Capacitor: Handling local request: https://localhost/vendor/earth-topology.png
+12-25 17:53:58.771  4906  4953 D Capacitor: Handling local request: https://localhost/vendor/night-2k.jpg
+12-25 17:54:00.363  4906  4953 D Capacitor: Handling local request: https://localhost/vendor/marine.json
+12-25 17:54:00.365  4906  4955 D Capacitor: Handling local request: https://localhost/version.json
+12-25 17:54:02.950  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 72136230, pluginId: CapacitorUpdater, methodName: current
+12-25 17:54:02.950  4906  4906 V Capacitor: callback: 72136230, pluginId: CapacitorUpdater, methodName: current, methodData: {}
+12-25 17:54:03.092  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 72136231, pluginId: CapacitorUpdater, methodName: getBuiltinVersion
+12-25 17:54:03.092  4906  4906 V Capacitor: callback: 72136231, pluginId: CapacitorUpdater, methodName: getBuiltinVersion, methodData: {}
+12-25 17:54:03.110  4906  4955 D Capacitor: Handling local request: https://localhost/version.json
+12-25 17:54:05.793  4906  4953 D Capacitor: Handling local request: https://localhost/version.json
+12-25 17:54:09.740  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 72136232, pluginId: CapacitorUpdater, methodName: getBuiltinVersion
+12-25 17:54:09.744  4906  4906 V Capacitor: callback: 72136232, pluginId: CapacitorUpdater, methodName: getBuiltinVersion, methodData: {}
+12-25 17:54:10.040  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 72136233, pluginId: CapacitorUpdater, methodName: addListener
+12-25 17:54:10.043  4906  4906 V Capacitor: callback: 72136233, pluginId: CapacitorUpdater, methodName: addListener, methodData: {"eventName":"download"}
+12-25 17:54:10.051  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 72136234, pluginId: CapacitorUpdater, methodName: download
+12-25 17:54:10.054  4906  4906 V Capacitor: callback: 72136234, pluginId: CapacitorUpdater, methodName: download, methodData: {"url":"https:\/\/github.com\/Fulgrim92\/Geographie-\/releases\/download\/v0.19\/www.zip","version":"0.20.0","checksum":"ca251f165f55b7db407489e512f7c579db4d0d6ac173ed68df23c8e932956a2b"}
+12-25 17:54:10.055  4906  4990 I CapgoUpdater: 🟢 Downloading https://github.com/Fulgrim92/Geographie-/releases/download/v0.19/www.zip
+12-25 17:54:10.080  4906  5286 I CapgoUpdater: 🟢 No versions available to list/data/user/0/de.fulgrim.weltenbummler/files/versions
+12-25 17:54:10.154  4906  5286 I CapgoUpdater: 🟢 Emulator detected - using lenient network constraints
+12-25 17:54:10.610  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:10.614  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:10.614  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:10.626  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Downloading https://github.com/Fulgrim92/Geographie-/releases/download/v0.19/www.zip
+12-25 17:54:10.626  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 No versions available to list/data/user/0/de.fulgrim.weltenbummler/files/versions
+12-25 17:54:10.627  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:10.629  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:10.629  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:11.659  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Emulator detected - using lenient network constraints
+12-25 17:54:11.698  4906  4906 D WM-WorkerWrapper: Starting work for ee.forgr.capacitor_updater.DownloadService
+12-25 17:54:12.124  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:12.124  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:12.124  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:14.191  4906  5298 W CapgoUpdater: 🟠 HttpEngine stalled, download moved to OkHttp: HttpEngine made no progress for 532 ms on https://github.com/Fulgrim92/Geographie-/releases/download/v0.19/www.zip
+12-25 17:54:14.840  4906  4906 W Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟠 HttpEngine stalled, download moved to OkHttp: HttpEngine made no progress for 532 ms on https://github.com/Fulgrim92/Geographie-/releases/download/v0.19/www.zip
+12-25 17:54:18.727  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 72136235, pluginId: CapacitorUpdater, methodName: current
+12-25 17:54:18.739  4906  4906 V Capacitor: callback: 72136235, pluginId: CapacitorUpdater, methodName: current, methodData: {}
+12-25 17:54:19.566  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:19.570  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:19.570  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:19.710  4906  4927 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=7d1e4f57-cd07-42c2-9724-5d0dc2074dd6, tags={ ee.forgr.capacitor_updater.DownloadService,q5BWwLcgJo,0.20.0,capacitor_updater_download } ]
+12-25 17:54:19.786  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:19.791  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:19.791  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:20.120  4906  5030 I CapgoUpdater: 🟢 Stats batch sent successfully
+12-25 17:54:20.329  4906  4906 I CapgoUpdater: 🟢 Download succeeded: SUCCEEDED
+12-25 17:54:20.353  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Stats batch sent successfully
+12-25 17:54:20.509  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Download succeeded: SUCCEEDED
+12-25 17:54:20.521  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:20.526  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:20.527  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:20.558  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:20.572  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:20.573  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:20.577  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:20.578  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:20.578  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:20.593  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 72136236, pluginId: CapacitorUpdater, methodName: current
+12-25 17:54:20.593  4906  4906 V Capacitor: callback: 72136236, pluginId: CapacitorUpdater, methodName: current, methodData: {}
+12-25 17:54:21.157  4906  5030 I CapgoUpdater: 🟢 Stats batch sent successfully
+12-25 17:54:21.239  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:21.240  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:21.240  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:21.241  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:21.248  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:21.248  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:21.249  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:21.250  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:21.250  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:21.857  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Stats batch sent successfully
+12-25 17:54:21.859  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:21.863  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:21.863  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:22.174  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:22.176  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:22.177  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:22.271  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:22.272  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:22.272  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:22.273  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:22.273  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:22.274  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:22.274  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:22.276  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:22.276  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:22.466  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:22.470  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:22.470  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:22.472  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:22.473  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:22.473  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:22.473  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:22.474  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:22.480  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:22.713  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 72136237, pluginId: CapacitorUpdater, methodName: current
+12-25 17:54:22.713  4906  4906 V Capacitor: callback: 72136237, pluginId: CapacitorUpdater, methodName: current, methodData: {}
+12-25 17:54:22.721  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:22.725  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:22.729  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:22.729  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:22.732  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:22.733  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:22.733  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:22.734  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:22.739  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:23.031  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:23.033  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:23.035  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:23.037  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:23.038  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:23.039  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:23.141  4906  5030 I CapgoUpdater: 🟢 Stats batch sent successfully
+12-25 17:54:23.233  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:23.236  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:23.242  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:23.244  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:23.244  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:23.244  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:23.244  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:23.245  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:23.245  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:23.390  4906  5411 I CapgoUpdater: 🟢 updateAvailable: {bundle={"checksum":"ca251f165f55b7db407489e512f7c579db4d0d6ac173ed68df23c8e932956a2b","id":"q5BWwLcgJo","version":"0.20.0","downloaded":"2026-12-25T17:54:23.319+0000","status":"pending"}}
+12-25 17:54:23.395  4906  5411 I CapgoUpdater: 🟢 setNext: false
+12-25 17:54:23.584  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:23.595  4906  4906 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:23.598  4906  4906 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:23.600  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 72136238, pluginId: CapacitorUpdater, methodName: set
+12-25 17:54:23.603  4906  4906 V Capacitor: callback: 72136238, pluginId: CapacitorUpdater, methodName: set, methodData: {"id":"q5BWwLcgJo"}
+12-25 17:54:23.641  4906  5451 I CapgoUpdater: 🟢 Setting active bundle q5BWwLcgJo
+12-25 17:54:23.644  4906  5451 I CapgoUpdater: 🟢 Setting next active bundle: q5BWwLcgJo
+12-25 17:54:23.663  4906  5451 I CapgoUpdater: 🟢 Current bundle set to: /data/data/de.fulgrim.weltenbummler/files/versions/q5BWwLcgJo
+12-25 17:54:23.725  4906  5451 I CapgoUpdater: 🟢 semaphoreUp
+12-25 17:54:24.042  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Stats batch sent successfully
+12-25 17:54:24.188  4906  5030 I CapgoUpdater: 🟢 Stats batch sent successfully
+12-25 17:54:24.248  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 updateAvailable: {bundle={"checksum":"ca251f165f55b7db407489e512f7c579db4d0d6ac173ed68df23c8e932956a2b","id":"q5BWwLcgJo","version":"0.20.0","downloaded":"2026-12-25T17:54:23.319+0000","status":"pending"}}
+12-25 17:54:24.256  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 setNext: false
+12-25 17:54:24.281  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Setting active bundle q5BWwLcgJo
+12-25 17:54:24.300  4906  4906 I CapgoUpdater: 🟢 Reloading: /data/data/de.fulgrim.weltenbummler/files/versions/q5BWwLcgJo
+12-25 17:54:24.302  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Setting next active bundle: q5BWwLcgJo
+12-25 17:54:24.302  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Current bundle set to: /data/data/de.fulgrim.weltenbummler/files/versions/q5BWwLcgJo
+12-25 17:54:24.491  4906  5464 I CapgoUpdater: 🟢 Wait for 30000ms, then check for notifyAppReady
+12-25 17:54:24.606  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreUp
+12-25 17:54:24.608  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Stats batch sent successfully
+12-25 17:54:24.610  4906  4953 D Capacitor: Handling local request: https://localhost/
+12-25 17:54:24.619  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 72136239, pluginId: CapacitorUpdater, methodName: current
+12-25 17:54:24.619  4906  4906 V Capacitor: callback: 72136239, pluginId: CapacitorUpdater, methodName: current, methodData: {}
+12-25 17:54:24.636  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Reloading: /data/data/de.fulgrim.weltenbummler/files/versions/q5BWwLcgJo
+12-25 17:54:24.891  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Wait for 30000ms, then check for notifyAppReady
+12-25 17:54:25.117  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:25.117  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-25 17:54:25.117  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:25.117  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:25.117  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:25.118  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-25 17:54:25.118  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:25.118  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:25.118  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:25.118  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-25 17:54:25.118  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:25.118  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:25.118  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:25.122  4906  4953 D Capacitor: Handling local request: https://localhost/app.js
+12-25 17:54:25.143  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-25 17:54:25.143  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:25.143  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:25.143  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:25.143  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-25 17:54:25.143  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:25.143  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:25.143  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:25.143  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-25 17:54:25.143  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:25.143  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:25.144  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-25 17:54:25.144  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-25 17:54:25.144  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:25.144  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:25.144  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event downloadComplete
+12-25 17:54:25.144  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event downloadComplete
+12-25 17:54:25.144  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:25.144  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:25.144  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updateAvailable
+12-25 17:54:25.144  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updateAvailable
+12-25 17:54:25.144  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:25.144  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:25.144  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event appReloaded
+12-25 17:54:25.144  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event appReloaded
+12-25 17:54:25.144  4906  4990 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:25.154  4906  4990 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:25.245  4906  4958 D Capacitor: Handling local request: https://localhost/data.js
+12-25 17:54:25.253  4906  4955 D Capacitor: Handling local request: https://localhost/space.js
+12-25 17:54:25.259  4906  4953 D Capacitor: Handling local request: https://localhost/waters.js
+12-25 17:54:25.268  4906  4956 D Capacitor: Handling local request: https://localhost/globe.js
+12-25 17:54:25.319  4906  4953 D Capacitor: Handling local request: https://localhost/vendor/three.module.min.js
+12-25 17:54:25.406  4906  4953 D Capacitor: Handling local request: https://localhost/vendor/cities.json
+12-25 17:54:25.446  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 68462294, pluginId: CapacitorUpdater, methodName: notifyAppReady
+12-25 17:54:25.446  4906  4906 V Capacitor: callback: 68462294, pluginId: CapacitorUpdater, methodName: notifyAppReady, methodData: {"loadGeneration":1}
+12-25 17:54:25.447  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 68462295, pluginId: CapacitorUpdater, methodName: reportWebViewError
+12-25 17:54:25.448  4906  4906 V Capacitor: callback: 68462295, pluginId: CapacitorUpdater, methodName: reportWebViewError, methodData: {"type":"webview_dom_content_loaded","message":"WebView DOM content loaded","duration_ms":"325","page_started_at":"1798221265103","href":"https:\/\/localhost\/","user_agent":"Mozilla\/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build\/UE1A.230829.050; wv) AppleWebKit\/537.36 (KHTML, like Gecko) Version\/4.0 Chrome\/113.0.5672.136 Mobile Safari\/537.36","session_id":"1798221265103-in3udsql8g"}
+12-25 17:54:25.451  4906  4953 D Capacitor: Handling local request: https://localhost/vendor/countries-50m.json
+12-25 17:54:25.489  4906  4990 I CapgoUpdater: 🟢 Version successfully loaded: 0.20.0
+12-25 17:54:25.510  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Version successfully loaded: 0.20.0
+12-25 17:54:25.572  4906  4990 I CapgoUpdater: 🟢 Current bundle loaded successfully. ['notifyAppReady()' was called] {"id":"q5BWwLcgJo","version":"0.20.0","downloaded":"2026-12-25T17:54:23.319+0000","checksum":"ca251f165f55b7db407489e512f7c579db4d0d6ac173ed68df23c8e932956a2b","status":"pending"}
+12-25 17:54:25.575  4906  4990 I CapgoUpdater: 🟢 semaphoreReady countDown
+12-25 17:54:25.589  4906  4990 I CapgoUpdater: 🟢 semaphoreDown
+12-25 17:54:25.594  4906  4990 I CapgoUpdater: 🟢 semaphoreDown count 1
+12-25 17:54:25.594  4906  5451 I CapgoUpdater: 🟢 semaphoreReady count 2
+12-25 17:54:25.604  4906  4990 I CapgoUpdater: 🟢 semaphoreReady countDown done
+12-25 17:54:25.609  4906  5451 I CapgoUpdater: 🟢 Bundle successfully set to q5BWwLcgJo
+12-25 17:54:25.613  4906  5451 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event set
+12-25 17:54:25.613  4906  5451 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event set
+12-25 17:54:25.614  4906  5451 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:54:25.614  4906  5451 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:54:25.627  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Current bundle loaded successfully. ['notifyAppReady()' was called] {"id":"q5BWwLcgJo","version":"0.20.0","downloaded":"2026-12-25T17:54:23.319+0000","checksum":"ca251f165f55b7db407489e512f7c579db4d0d6ac173ed68df23c8e932956a2b","status":"pending"}
+12-25 17:54:25.628  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady countDown
+12-25 17:54:25.628  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreDown
+12-25 17:54:25.629  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreDown count 1
+12-25 17:54:25.629  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady count 2
+12-25 17:54:25.633  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady countDown done
+12-25 17:54:25.634  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Bundle successfully set to q5BWwLcgJo
+12-25 17:54:25.634  4906  4906 I Capacitor/Console: File:  - Line 333 - Msg: undefined
+12-25 17:54:25.635  4906  4906 I Capacitor/Console: File:  - Line 333 - Msg: undefined
+12-25 17:54:25.819  4906  4953 D Capacitor: Handling local request: https://localhost/vendor/earth-2k.jpg
+12-25 17:54:26.113  4906  5030 I CapgoUpdater: 🟢 Stats batch sent successfully
+12-25 17:54:26.994  4906  4906 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Stats batch sent successfully
+12-25 17:54:27.000  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 68462296, pluginId: CapacitorUpdater, methodName: current
+12-25 17:54:27.001  4906  4906 V Capacitor: callback: 68462296, pluginId: CapacitorUpdater, methodName: current, methodData: {}
+12-25 17:54:27.022  4906  4953 D Capacitor: Handling local request: https://localhost/vendor/earth-topology.png
+12-25 17:54:27.540  4906  4953 D Capacitor: Handling local request: https://localhost/vendor/night-2k.jpg
+12-25 17:54:28.912  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 68462297, pluginId: CapacitorUpdater, methodName: current
+12-25 17:54:28.912  4906  4906 V Capacitor: callback: 68462297, pluginId: CapacitorUpdater, methodName: current, methodData: {}
+12-25 17:54:29.254  4906  4953 D Capacitor: Handling local request: https://localhost/vendor/marine.json
+12-25 17:54:29.276  4906  4953 D Capacitor: Handling local request: https://localhost/version.json
+12-25 17:54:31.424  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 68462298, pluginId: CapacitorUpdater, methodName: current
+12-25 17:54:31.436  4906  4906 V Capacitor: callback: 68462298, pluginId: CapacitorUpdater, methodName: current, methodData: {}
+12-25 17:54:32.947  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 68462299, pluginId: CapacitorUpdater, methodName: current
+12-25 17:54:32.947  4906  4906 V Capacitor: callback: 68462299, pluginId: CapacitorUpdater, methodName: current, methodData: {}
+12-25 17:54:33.029  4906  4906 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 68462300, pluginId: CapacitorUpdater, methodName: getBuiltinVersion
+12-25 17:54:33.030  4906  4906 V Capacitor: callback: 68462300, pluginId: CapacitorUpdater, methodName: getBuiltinVersion, methodData: {}
+12-25 17:54:33.528  4906  4953 D Capacitor: Handling local request: https://localhost/version.json
+12-25 17:55:13.072  6131  6131 D Capacitor: Starting BridgeActivity
+12-25 17:55:13.084  6131  6131 D Capacitor: Registering plugin instance: CapacitorCookies
+12-25 17:55:13.087  6131  6131 D Capacitor: Registering plugin instance: WebView
+12-25 17:55:13.088  6131  6131 D Capacitor: Registering plugin instance: CapacitorHttp
+12-25 17:55:13.089  6131  6131 D Capacitor: Registering plugin instance: CapacitorUpdater
+12-25 17:55:13.101  6131  6131 I CapgoUpdater: 🟢 WebView set successfully for logging
+12-25 17:55:13.121  6131  6131 I CapgoUpdater: 🟢 appId: de.fulgrim.weltenbummler
+12-25 17:55:13.132  6131  6131 I CapgoUpdater: 🟢 init for device 787c017d-589f-40cc-ab3d-18514e32f364
+12-25 17:55:13.132  6131  6131 I CapgoUpdater: 🟢 version native 0.19
+12-25 17:55:13.169  6131  6131 I CapgoUpdater: 🟢 AppLifecycleObserver registered with ProcessLifecycleOwner
+12-25 17:55:13.169  6131  6131 I CapgoUpdater: 🟢 Using ProcessLifecycleOwner for foreground/background detection (Android 14+)
+12-25 17:55:13.169  6131  6131 I CapgoUpdater: 🟢 semaphoreUp
+12-25 17:55:13.200  6131  6223 I CapgoUpdater: 🟢 Cleanup complete
+12-25 17:55:13.217  6131  6131 W Capacitor: Unable to read file at path public/plugins
+12-25 17:55:13.221  6131  6131 D Capacitor: Loading app at https://localhost
+12-25 17:55:13.237  6131  6131 I CapgoUpdater: 🟢 handleOnStart: onActivityStarted de.fulgrim.weltenbummler.MainActivity
+12-25 17:55:13.240  6131  6131 D Capacitor: App started
+12-25 17:55:13.246  6131  6131 I CapgoUpdater: 🟢 ProcessLifecycleOwner: App moved to foreground
+12-25 17:55:13.253  6131  6131 I CapgoUpdater: 🟢 Background timestamp unset
+12-25 17:55:13.256  6131  6131 I CapgoUpdater: 🟢 Auto update is disabled
+12-25 17:55:13.260  6131  6131 I CapgoUpdater: 🟢 sendReadyToJs: disabled
+12-25 17:55:13.261  6131  6227 I CapgoUpdater: 🟢 Wait for 30000ms, then check for notifyAppReady
+12-25 17:55:13.262  6131  6131 D Capacitor: App resumed
+12-25 17:55:13.335  6131  6185 D Capacitor: Handling local request: https://localhost/
+12-25 17:55:13.416  6131  6184 D Capacitor: Handling local request: https://localhost/app.js
+12-25 17:55:13.689  6131  6131 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 107032723, pluginId: CapacitorUpdater, methodName: reportWebViewError
+12-25 17:55:13.712  6131  6131 V Capacitor: callback: 107032723, pluginId: CapacitorUpdater, methodName: reportWebViewError, methodData: {"type":"webview_unclean_restart","message":"WebView restarted without a clean page unload","previous_session_id":"1798221265103-in3udsql8g","previous_href":"https:\/\/localhost\/","previous_started_at":"1798221265103","previous_updated_at":"1798221295105","href":"https:\/\/localhost\/","user_agent":"Mozilla\/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build\/UE1A.230829.050; wv) AppleWebKit\/537.36 (KHTML, like Gecko) Version\/4.0 Chrome\/113.0.5672.136 Mobile Safari\/537.36","session_id":"1798221313434-z1inf18e59"}
+12-25 17:55:13.801  6131  6184 D Capacitor: Handling local request: https://localhost/data.js
+12-25 17:55:13.812  6131  6185 D Capacitor: Handling local request: https://localhost/globe.js
+12-25 17:55:13.821  6131  6185 D Capacitor: Handling local request: https://localhost/waters.js
+12-25 17:55:13.821  6131  6188 D Capacitor: Handling local request: https://localhost/space.js
+12-25 17:55:13.850  6131  6131 I Capacitor/Console: File:  - Line 333 - Msg: undefined
+12-25 17:55:13.851  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 WebView set successfully for logging
+12-25 17:55:13.852  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 appId: de.fulgrim.weltenbummler
+12-25 17:55:13.852  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 init for device 787c017d-589f-40cc-ab3d-18514e32f364
+12-25 17:55:13.856  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 version native 0.19
+12-25 17:55:13.857  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 AppLifecycleObserver registered with ProcessLifecycleOwner
+12-25 17:55:13.859  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Using ProcessLifecycleOwner for foreground/background detection (Android 14+)
+12-25 17:55:13.859  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreUp
+12-25 17:55:13.859  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Cleanup complete
+12-25 17:55:13.859  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 handleOnStart: onActivityStarted de.fulgrim.weltenbummler.MainActivity
+12-25 17:55:13.859  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 ProcessLifecycleOwner: App moved to foreground
+12-25 17:55:13.860  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Background timestamp unset
+12-25 17:55:13.860  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Auto update is disabled
+12-25 17:55:13.860  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 sendReadyToJs: disabled
+12-25 17:55:13.860  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Wait for 30000ms, then check for notifyAppReady
+12-25 17:55:13.906  6131  6185 D Capacitor: Handling local request: https://localhost/
+12-25 17:55:13.907  6131  6184 D Capacitor: Handling local request: https://localhost/vendor/three.module.min.js
+12-25 17:55:14.075  6131  6184 D Capacitor: Handling local request: https://localhost/app.js
+12-25 17:55:14.121  6131  6188 D Capacitor: Handling local request: https://localhost/data.js
+12-25 17:55:14.122  6131  6185 D Capacitor: Handling local request: https://localhost/space.js
+12-25 17:55:14.123  6131  6186 D Capacitor: Handling local request: https://localhost/waters.js
+12-25 17:55:14.125  6131  6184 D Capacitor: Handling local request: https://localhost/globe.js
+12-25 17:55:14.204  6131  6184 D Capacitor: Handling local request: https://localhost/vendor/three.module.min.js
+12-25 17:55:15.004  6131  6250 I CapgoUpdater: 🟢 Stats batch sent successfully
+12-25 17:55:17.721  6131  6184 D Capacitor: Handling local request: https://localhost/vendor/cities.json
+12-25 17:55:17.723  6131  6184 D Capacitor: Handling local request: https://localhost/vendor/countries-50m.json
+12-25 17:55:17.745  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Stats batch sent successfully
+12-25 17:55:17.748  6131  6131 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 101099316, pluginId: CapacitorUpdater, methodName: notifyAppReady
+12-25 17:55:17.748  6131  6131 V Capacitor: callback: 101099316, pluginId: CapacitorUpdater, methodName: notifyAppReady, methodData: {}
+12-25 17:55:17.749  6131  6131 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 101099317, pluginId: CapacitorUpdater, methodName: reportWebViewError
+12-25 17:55:17.752  6131  6131 V Capacitor: callback: 101099317, pluginId: CapacitorUpdater, methodName: reportWebViewError, methodData: {"type":"webview_dom_content_loaded","message":"WebView DOM content loaded","duration_ms":"3630","page_started_at":"1798221314094","href":"https:\/\/localhost\/","user_agent":"Mozilla\/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build\/UE1A.230829.050; wv) AppleWebKit\/537.36 (KHTML, like Gecko) Version\/4.0 Chrome\/113.0.5672.136 Mobile Safari\/537.36","session_id":"1798221314094-5uekwi5p5q"}
+12-25 17:55:17.766  6131  6208 I CapgoUpdater: 🟢 Version successfully loaded: 0.20.0
+12-25 17:55:17.796  6131  6208 I CapgoUpdater: 🟢 Current bundle loaded successfully. ['notifyAppReady()' was called] {"id":"q5BWwLcgJo","version":"0.20.0","downloaded":"2026-12-25T17:54:23.319+0000","checksum":"ca251f165f55b7db407489e512f7c579db4d0d6ac173ed68df23c8e932956a2b","status":"success"}
+12-25 17:55:17.812  6131  6208 I CapgoUpdater: 🟢 semaphoreReady countDown
+12-25 17:55:17.813  6131  6208 I CapgoUpdater: 🟢 semaphoreDown
+12-25 17:55:17.816  6131  6208 I CapgoUpdater: 🟢 semaphoreDown count 0
+12-25 17:55:17.824  6131  6226 I CapgoUpdater: 🟢 semaphoreReady count 1
+12-25 17:55:17.840  6131  6208 I CapgoUpdater: 🟢 semaphoreReady countDown done
+12-25 17:55:17.846  6131  6226 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event appReady
+12-25 17:55:17.847  6131  6226 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event appReady
+12-25 17:55:17.847  6131  6226 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-25 17:55:17.847  6131  6226 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-25 17:55:17.896  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Version successfully loaded: 0.20.0
+12-25 17:55:18.175  6131  6184 D Capacitor: Handling local request: https://localhost/favicon.ico
+12-25 17:55:18.246  6131  6250 I CapgoUpdater: 🟢 Stats batch sent successfully
+12-25 17:55:18.257  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Current bundle loaded successfully. ['notifyAppReady()' was called] {"id":"q5BWwLcgJo","version":"0.20.0","downloaded":"2026-12-25T17:54:23.319+0000","checksum":"ca251f165f55b7db407489e512f7c579db4d0d6ac173ed68df23c8e932956a2b","status":"success"}
+12-25 17:55:18.257  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady countDown
+12-25 17:55:18.257  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreDown
+12-25 17:55:18.258  6131  6131 I Capacitor/Console: File:  - Line 333 - Msg: undefined
+12-25 17:55:18.258  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreDown count 0
+12-25 17:55:18.258  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady count 1
+12-25 17:55:18.259  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady countDown done
+12-25 17:55:18.583  6131  6184 D Capacitor: Handling local request: https://localhost/vendor/earth-2k.jpg
+12-25 17:55:18.631  6131  6131 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Stats batch sent successfully
+12-25 17:55:19.707  6131  6184 D Capacitor: Handling local request: https://localhost/vendor/earth-topology.png
+12-25 17:55:20.147  6131  6184 D Capacitor: Handling local request: https://localhost/vendor/night-2k.jpg
+12-25 17:55:20.381  6131  6184 D Capacitor: Handling local request: https://localhost/vendor/marine.json
+12-25 17:55:20.390  6131  6184 D Capacitor: Handling local request: https://localhost/version.json
+12-25 17:55:23.472  6131  6131 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 101099318, pluginId: CapacitorUpdater, methodName: current
+12-25 17:55:23.473  6131  6131 V Capacitor: callback: 101099318, pluginId: CapacitorUpdater, methodName: current, methodData: {}
+12-25 17:55:23.736  6131  6131 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 101099319, pluginId: CapacitorUpdater, methodName: getBuiltinVersion
+12-25 17:55:23.739  6131  6131 V Capacitor: callback: 101099319, pluginId: CapacitorUpdater, methodName: getBuiltinVersion, methodData: {}
+12-25 17:55:23.742  6131  6185 D Capacitor: Handling local request: https://localhost/version.json

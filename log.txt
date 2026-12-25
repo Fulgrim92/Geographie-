@@ -1,0 +1,15 @@
+Prüfsumme: sha256:ca251f165f55b7db407489e512f7c579db4d0d6ac173ed68df23c8e932956a2b
+== Alte APK v0.16 mit Lernstand ==
+Performing Streamed Install
+Success
+{"inhalt":16,"bundle":{"checksum":"","id":"builtin","version":"0.16","downloaded":"1970-01-01T00:00:00.000Z","status":"success"},"native":"0.16","builtin":"0.16","xp":555}
+== Neue APK v0.19 darüber ==
+Performing Streamed Install
+Success
+{"inhalt":19,"bundle":{"checksum":"","id":"builtin","version":"0.19","downloaded":"1970-01-01T00:00:00.000Z","status":"success"},"native":"0.19","builtin":"0.19","xp":555}
+OK   neue APK läuft, Lernstand erhalten
+Knopf: Update 0.20 installieren
+{"inhalt":19,"bundle":{"checksum":"ca251f165f55b7db407489e512f7c579db4d0d6ac173ed68df23c8e932956a2b","id":"q5BWwLcgJo","version":"0.20.0","downloaded":"2026-12-25T17:54:23.319+0000","status":"success"},"native":"0.19","builtin":"0.19","xp":555} |  
+OK   Update in der App eingespielt
+{"inhalt":19,"bundle":{"checksum":"ca251f165f55b7db407489e512f7c579db4d0d6ac173ed68df23c8e932956a2b","id":"q5BWwLcgJo","version":"0.20.0","downloaded":"2026-12-25T17:54:23.319+0000","status":"success"},"native":"0.19","builtin":"0.19","xp":555}
+OK   bleibt nach Neustart aktiv, Lernstand erhalten
